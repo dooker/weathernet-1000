@@ -150,6 +150,18 @@ The remote's channel key (CH ▲ ▼, codes 427 and 428 on Samsung) is free in t
 - [ ] Check the Smart Remote: its channel rocker may send different codes. Log `keyCode` on the TV first.
 - About 1 hour on top of item 3 A.
 
+## 11. Swiping on a tablet or phone
+
+The app also runs in a browser (`dev/server.py`, or any static host), but it only reacts to the remote and a keyboard. On a tablet or phone it should work by touch.
+
+- [ ] Swipe ◀ ▶ on the 7-DAY OUTLOOK card steps the days (same as ◀ ▶ on the remote, item 9).
+- [ ] Swipe ▲ ▼ on the main area changes views (same as CH ▲ ▼, item 10).
+- [ ] Tap opens things: the place name opens the position popup, a match picks it, a key on the popup keyboard types (or the device's own keyboard opens instead).
+- [ ] Back: a swipe down on the popup closes it; the browser's back gesture doesn't close the app.
+- [ ] Layout: the 1920×1080 stage is scaled by `fit()`; on a portrait phone it's tiny. Decide: letterbox and ask to rotate, or a portrait layout (sidebar under the main area).
+- [ ] Footer hints change to touch words ("SWIPE DAYS") on a touch device.
+- About 2 hours for swipes and taps; a portrait layout is a day more.
+
 ## Suggested build order
 
 1. ~~Local dev with live reload (item 4)~~ done.
