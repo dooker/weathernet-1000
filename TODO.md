@@ -44,6 +44,7 @@ Done 2026-12-10 (`places.js`, loader steps in `boot.js`, flow in `app.js`), test
 - [x] The app stays full size if the TV keyboard ever opens (`fit()` in `app.js`).
 - [ ] Remove saved places (not built yet; the list keeps the last 8).
 - [ ] **"Locating..." after picking a place.** When a place is picked in the position popup (or ▲ changes it), W-01's title shows `LOCATING` for a random 1 to 2 seconds before the new place name and its forecast appear. The dots after it animate while it waits (`LOCATING.` → `LOCATING..` → `LOCATING...`), in place of today's static `LOCATING` with the red block (screenshot 2026-12-10).
+- [ ] **Match names run out of the popup** (screenshot 2026-12-10, `TAMPERE` typed): long rows like `TAMPEREEN KESKUSTA 61.50N 23.76E` and `TAMPERE-PIRKKALA AIRPORT 61.…` spill past the popup's right edge, and the area is cut to `PIRKANMA…` while there's room. Fix in `places.js` / `style.css`: give each row a fixed grid (name, area, coordinates), shrink the name's font like the song title (`fitTrack`) or cut it with `…`, keep the coordinates right-aligned inside the box, and drop the area first when space runs out. Check with the longest names (`Tampere-Pirkkala Airport`, a street with a house number).
 - [ ] Search offline state ("Geo-index offline · OK to retry") is built but not tested.
 
 ## 2. Spotify: login on the TV, several profiles
