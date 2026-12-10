@@ -26,7 +26,7 @@ A **Settings screen** (one remote key, for example the blue key) lets the viewer
 - [x] `weathernet-1000/spotify-config.example.js` shows what the Spotify login file looks like.
 - [x] `chmod 600 .tv-token` (2026-12-10; `tv-env.local.sh` too)
 - [x] Add `README.md` (2026-12-10): what it is, what you need, setup, local development
-- [ ] `git init` with a clean first commit, then check `git ls-files` before pushing
+- [x] `git init` with a clean first commit, then check `git ls-files` before pushing (done 2026-12-10: github.com/dooker/weathernet-1000, public, v1.1.0)
 
 ## 1. Location: part of the loader, asked on the TV when missing
 
