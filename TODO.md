@@ -117,6 +117,7 @@ Today `setTrack()` in `app.js` swaps the title in one go, then shrinks long titl
 - [x] The font size for the new title is worked out before typing starts.
 - [x] Only a real song change types. Status messages (no playback, errors) and the first title after the loader appear at once. A change mid-way starts the new title from the beginning.
 - [x] `?demo` now changes songs every 15 seconds, to watch it without Spotify.
+- [ ] **One title size for every song.** Today `fitTrack()` shrinks each title on its own (76 px down to 40 px in 4 px steps), so the size jumps when songs change: a short title is huge, the next long one small. Use one fixed size for all titles, the smaller one: about 54 px, the same as the idle message (`.track.idle`). Titles that still don't fit end in `…` (`text-overflow` is already on). Drop the shrink loop from `fitTrack()`. Check with the longest demo title and a short one. About 15 minutes.
 - [ ] Later: the same effect for the artist line and the place name.
 
 ## 8. "Play on TV" needs a key the Smart Remote doesn't have
