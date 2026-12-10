@@ -1,0 +1,714 @@
+/* WeatherNet 1000: weather console for the TV. Open-Meteo forecast (no API key), red CRT console UI. */
+'use strict';
+
+// Position: a saved place (places.js), else an estimate from the TV's internet address, else the viewer
+// picks one in the position popup. The loader shows each step (POS_AT) and holds at POS_GATE until it's known.
+var POS_AT = 0.1, POS_GATE = 0.14;
+var REFRESH_MS = 15 * 60 * 1000;
+
+var state = { place: null, data: null, day: 0, updatedAt: null, loading: false, log: [] };
+var $ = function (id) { return document.getElementById(id); };
+
+/* ---------- fit the 1920x1080 stage to the window (browser preview) ---------- */
+// The TV's on-screen keyboard makes the window shorter while a text field has focus. Keep the full
+// size then: the keyboard covers the bottom of the screen instead of the whole app shrinking.
+var fitW = 0, fitH = 0;
+function fit() {
+  var a = document.activeElement, typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+  if (crt || (typing && window.innerWidth === fitW && window.innerHeight < fitH)) return;
+  fitW = window.innerWidth; fitH = window.innerHeight;
+  var s = Math.min(fitW / 1920, fitH / 1080);
+  var st = $('stage');
+  st.style.transform = 'scale(' + s + ')';
+  st.style.left = (fitW - 1920 * s) / 2 + 'px';
+  st.style.top = (fitH - 1080 * s) / 2 + 'px';
+}
+window.addEventListener('resize', fit);
+fit();
+
+/* ---------- weather codes ---------- */
+var CODES = {
+  0: ['Clear', 'clear'], 1: ['Mainly clear', 'clear'], 2: ['Partly cloudy', 'partly'], 3: ['Overcast', 'cloudy'],
+  45: ['Fog', 'fog'], 48: ['Freezing fog', 'fog'],
+  51: ['Light drizzle', 'drizzle'], 53: ['Drizzle', 'drizzle'], 55: ['Heavy drizzle', 'drizzle'],
+  56: ['Freezing drizzle', 'drizzle'], 57: ['Freezing drizzle', 'drizzle'],
+  61: ['Light rain', 'rain'], 63: ['Rain', 'rain'], 65: ['Heavy rain', 'rain'],
+  66: ['Freezing rain', 'rain'], 67: ['Freezing rain', 'rain'],
+  71: ['Light snow', 'snow'], 73: ['Snow', 'snow'], 75: ['Heavy snow', 'snow'], 77: ['Snow grains', 'snow'],
+  80: ['Rain showers', 'rain'], 81: ['Rain showers', 'rain'], 82: ['Violent showers', 'rain'],
+  85: ['Snow showers', 'snow'], 86: ['Heavy snow showers', 'snow'],
+  95: ['Thunderstorm', 'storm'], 96: ['Thunderstorm + hail', 'storm'], 99: ['Thunderstorm + hail', 'storm']
+};
+function describe(code) { return CODES[code] || ['Unknown', 'cloudy']; }
+
+/* ---------- dot-matrix icons (13 x 11 grid) ---------- */
+var CLOUD_TOP = ['....xxx......', '..xxxxxx.....', '.xxxxxxxxx...', 'xxxxxxxxxxxx.', 'xxxxxxxxxxxxx', '.xxxxxxxxxxx.'];
+var GRIDS = {
+  clear: ['......x......', '..x...x...x..', '...x.....x...', '.....xxx.....', '....xxxxx....', 'xx.xxxxxxx.xx',
+          '....xxxxx....', '.....xxx.....', '...x.....x...', '..x...x...x..', '......x......'],
+  moon: ['....xxxx.....', '..xxxx.......', '.xxxx........', '.xxx.........', 'xxxx.........', 'xxxx.........',
+         'xxxx.........', '.xxxx......x.', '.xxxxx...xx..', '..xxxxxxxx...', '....xxxx.....'],
+  partly: ['.x..x........', '..xxx........', 'xxxxxx.......', '..xxx.xxx....', '.x..xxxxxx...', '...xxxxxxxxx.',
+           '..xxxxxxxxxxx', '..xxxxxxxxxxx', '...xxxxxxxxx.', '.............', '.............'],
+  cloudy: ['.............', '.............', '.....xxx.....', '...xxxxxx....', '..xxxxxxxxx..', '.xxxxxxxxxxx.',
+           'xxxxxxxxxxxxx', 'xxxxxxxxxxxxx', '.xxxxxxxxxxx.', '.............', '.............'],
+  fog: ['.............', '.xxxxxxxxxxx.', '.............', 'xxxxxxxxxxxxx', '.............', '..xxxxxxxxx..',
+        '.............', 'xxxxxxxxxxxxx', '.............', '.xxxxxxxxxxx.', '.............'],
+  drizzle: CLOUD_TOP.concat(['.............', '...x.....x...', '.............', '......x......', '.............']),
+  rain: CLOUD_TOP.concat(['.............', '..x...x...x..', '.x...x...x...', '.............', '...x...x...x.']),
+  snow: CLOUD_TOP.concat(['.............', '.x..x..x..x..', '.............', '...x..x..x..x', '.............']),
+  storm: CLOUD_TOP.concat(['......xx.....', '.....xx......', '....xxxx.....', '......xx.....', '.....xx......'])
+};
+function icon(code, isDay, dimDots) {
+  var kind = describe(code)[1];
+  if (kind === 'clear' && !isDay) kind = 'moon';
+  var g = GRIDS[kind] || GRIDS.cloudy, out = '';
+  for (var r = 0; r < g.length; r++) {
+    for (var c = 0; c < g[r].length; c++) {
+      var on = g[r][c] === 'x';
+      if (!on && !dimDots) continue;
+      out += '<circle cx="' + (c + 0.5) + '" cy="' + (r + 0.5) + '" r="0.36" fill="' +
+        (on ? '#ff3322' : 'rgba(255,51,34,.16)') + '"/>';
+    }
+  }
+  return '<svg viewBox="0 0 13 11" xmlns="http://www.w3.org/2000/svg">' + out + '</svg>';
+}
+
+/* ---------- data ---------- */
+function getJSON(url, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url);
+    xhr.timeout = timeoutMs || 10000;
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(e); }
+      } else reject(new Error('HTTP ' + xhr.status));
+    };
+    xhr.onerror = function () { reject(new Error('network error')); };
+    xhr.ontimeout = function () { reject(new Error('timeout')); };
+    xhr.send();
+  });
+}
+
+/* Loader: the forecast models behind Open-Meteo, with their latest run, read from Open-Meteo's own
+   model status files. A model that doesn't answer gets "no signal"; the forecast doesn't depend on it. */
+var MODELS = [['ecmwf_ifs025', 'ECMWF IFS'], ['ncep_gfs025', 'NOAA GFS'], ['meteofrance_arpege_europe', 'Meteo-France ARPEGE'],
+  ['dmi_harmonie_arome_europe', 'DMI HARMONIE'], ['metno_nordic_pp', 'MET Norway Nordic']];
+function modelLines() {
+  var b = bootOn();
+  if (!b) return;
+  b.line('Syncing forecast models', '', .445);
+  MODELS.forEach(function (m, k) {
+    var h = b.line(m[1], 'wait', .452 + k * .009, true);
+    getJSON('https://api.open-meteo.com/data/' + m[0] + '/static/meta.json', 6000).then(function (j) {
+      var t = j && j.last_run_initialisation_time;
+      if (!t) throw new Error('no run time');
+      var d = new Date(t * 1000);
+      h.set(m[1] + ' · run ' + pad(d.getUTCHours()) + 'Z', 'ok');
+    }).catch(function () { h.set(m[1] + ' · no signal', 'err'); });
+  });
+}
+
+function placeName(p) { return p.name + (p.approx ? ' [APPROX]' : ''); }
+function placeShort(p) { return p.name + (p.area ? ', ' + p.area.split(', ')[0] : ''); } // fits one loader line
+function bootOn() { return window.boot && boot.active() ? boot : null; }
+
+// Resolves with a place, always: the popup waits for the viewer if nothing else works.
+function locate() {
+  var b = bootOn(), saved = places.current();
+  if (saved) {
+    if (b) b.line('Grid lock: ' + placeShort(saved), 'ok', POS_AT);
+    return Promise.resolve(saved);
+  }
+  if (b) { b.gate('pos', POS_GATE, 'Acquiring grid lock'); b.line('Coordinate memory: empty', 'err', POS_AT); }
+  return estimate(b, 'Triangulating via net uplink');
+}
+
+function estimate(b, what) {
+  var sub = b && b.line(what, 'wait', POS_AT, true);
+  return places.guess().then(function (p) {
+    if (p) {
+      if (sub) sub.set('Net fix: ' + p.name + ' [APPROX]', 'ok');
+      if (b) b.release('pos');
+      return p;
+    }
+    if (sub) sub.set('Triangulation failed', 'err');
+    return askPlace(b);
+  });
+}
+
+function askPlace(b) {
+  if (b) { b.gate('pos', POS_GATE, 'Awaiting human operator'); b.line('Human operator input required', 'warn', POS_AT); }
+  return new Promise(function (resolve) {
+    function show() {
+      places.open({
+        alert: 'Grid lock failed · no net fix',
+        required: true,
+        onPick: function (p) {
+          if (b) { b.pause(false); b.line('Operator lock: ' + placeShort(p), 'ok'); b.release('pos'); }
+          resolve(p);
+        },
+        onBack: function () { if (b) b.pause(false); resolve(estimate(b, 'Re-triangulating')); }
+      });
+      if (b) b.pause(true);
+    }
+    // during the loader: let the ERR line show first
+    if (b) b.at(POS_GATE, function () { setTimeout(show, 700); }); else show();
+  });
+}
+
+// A place chosen in the popup from the console (▲).
+function setPlace(p) {
+  if (state.place && state.data && state.place.lat === p.lat && state.place.lon === p.lon) { // same spot: just relabel
+    state.place = p; render(); log('POSITION ' + placeName(p).toUpperCase()); return;
+  }
+  state.place = p; state.data = null; state.updatedAt = null; state.day = 0;
+  car.pinned = false; car.idx = 0;
+  $('place').textContent = placeName(p);
+  log('POSITION SET: ' + placeName(p).toUpperCase());
+  load();
+}
+function openPlaces() {
+  places.open({ current: state.place, onPick: setPlace });
+}
+
+function forecast(p) {
+  return getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day' +
+    '&hourly=temperature_2m,weather_code,precipitation_probability,is_day' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant' +
+    '&timezone=auto&forecast_days=7&wind_speed_unit=ms', 12000);
+}
+
+/* ---------- helpers ---------- */
+function t(v) { var n = Math.round(v); return (n < 0 ? '−' + (-n) : String(n)); } // proper minus sign
+function hhmm(iso) { return iso.slice(11, 16); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function compass(d) { return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8]; }
+function locNow() {
+  var off = state.data ? state.data.utc_offset_seconds : -new Date().getTimezoneOffset() * 60;
+  return new Date(Date.now() + off * 1000); // read with getUTC*()
+}
+function stamp() { var n = locNow(); return pad(n.getUTCHours()) + ':' + pad(n.getUTCMinutes()); }
+var WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+var MO = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function dayLabel(dateStr) {
+  var d = new Date(dateStr + 'T12:00:00Z');
+  return WD[d.getUTCDay()] + ' ' + d.getUTCDate();
+}
+
+function log(msg, sideOnly) { // sideOnly: not mirrored to the loader
+  state.log.push(stamp() + '  ' + msg);
+  if (state.log.length > 14) state.log.shift();
+  var box = $('log');
+  box.innerHTML = '';
+  state.log.forEach(function (l) { var d = document.createElement('div'); d.textContent = l; box.appendChild(d); });
+  if (!sideOnly && window.boot && boot.active()) boot.line(msg, '', POS_AT); // after the position lines
+}
+
+/* ---------- render ---------- */
+function showStatus(text, hint) {
+  $('status').classList.remove('hidden');
+  $('status-text').textContent = text;
+  $('status-hint').textContent = hint || '';
+}
+
+function render() {
+  var d = state.data, i = state.day, dl = d.daily, cur = d.current, p = state.place;
+  $('status').classList.add('hidden');
+  $('place').textContent = placeName(p);
+
+  var code = i === 0 ? cur.weather_code : dl.weather_code[i];
+  var isDay = i === 0 ? cur.is_day === 1 : true;
+  $('hero-icon').innerHTML = icon(code, isDay, true);
+  var temp = i === 0 ? cur.temperature_2m : dl.temperature_2m_max[i];
+  $('hero-temp').innerHTML = t(temp) + '<span class="unit">°C</span>';
+
+  var range = t(dl.temperature_2m_min[i]) + '° TO ' + t(dl.temperature_2m_max[i]) + '°';
+  $('hero-line').textContent = (i === 0 ? '' : dayLabel(dl.time[i]) + ' · ') + describe(code)[0] + ' · ' + range;
+
+  var stats = [];
+  if (i === 0) {
+    stats.push(['FEELS', t(cur.apparent_temperature) + '°']);
+    stats.push(['WIND', cur.wind_speed_10m.toFixed(0) + ' M/S ' + compass(cur.wind_direction_10m)]);
+    stats.push(['HUM', cur.relative_humidity_2m + '%']);
+  } else {
+    stats.push(['WIND', 'MAX ' + dl.wind_speed_10m_max[i].toFixed(0) + ' M/S ' + compass(dl.wind_direction_10m_dominant[i])]);
+  }
+  var pr = dl.precipitation_probability_max[i];
+  stats.push(['PRECIP', pr == null ? '—' : pr + '%']);
+  stats.push(['SUN', hhmm(dl.sunrise[i]) + '–' + hhmm(dl.sunset[i])]);
+  $('hero-stats').innerHTML = stats.map(function (s) {
+    return '<span><span class="k">' + s[0] + '</span><span class="v">' + s[1] + '</span></span>';
+  }).join('');
+
+  renderTrace();
+  renderCarousel(false);
+  renderSys();
+}
+
+function smoothPath(P) { // Catmull-Rom -> cubic Bezier
+  var path = 'M' + P[0][0].toFixed(1) + ' ' + P[0][1].toFixed(1);
+  for (var j = 0; j < P.length - 1; j++) {
+    var p0 = P[j - 1] || P[j], p1 = P[j], p2 = P[j + 1], p3 = P[j + 2] || p2;
+    path += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ',' +
+      (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ',' +
+      p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+  }
+  return path;
+}
+
+function renderTrace() {
+  var d = state.data, h = d.hourly, start, count = 24;
+  if (state.day === 0) {
+    var nowHour = d.current.time.slice(0, 13);
+    start = 0;
+    while (start < h.time.length && h.time[start].slice(0, 13) < nowHour) start++;
+  } else {
+    start = h.time.indexOf(d.daily.time[state.day] + 'T00:00');
+  }
+  var pts = [];
+  for (var k = 0; k < count && start + k < h.time.length; k++) pts.push(start + k);
+  if (pts.length < 2) { $('trace').innerHTML = ''; return; }
+
+  var W = 1300, top = 24, bottom = 66, temps = pts.map(function (ix) { return h.temperature_2m[ix]; });
+  var lo = Math.min.apply(null, temps), hi = Math.max.apply(null, temps);
+  if (hi - lo < 2) { var m = (hi + lo) / 2; lo = m - 1; hi = m + 1; }
+  var x = function (k) { return 20 + k * (W - 40) / (pts.length - 1); };
+  var y = function (v) { return bottom - (v - lo) / (hi - lo) * (bottom - top); };
+
+  // smooth path (Catmull-Rom -> Bezier)
+  var path = smoothPath(temps.map(function (v, k) { return [x(k), y(v)]; }));
+  var refV = (lo <= 0 && hi >= 0) ? 0 : (lo + hi) / 2;
+  var svg = '<defs><filter id="glow" x="-5%" y="-50%" width="110%" height="200%">' +
+    '<feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  svg += '<line class="ref" x1="0" x2="' + W + '" y1="' + y(refV) + '" y2="' + y(refV) + '"/>';
+  svg += '<text class="tm" x="' + (W - 4) + '" y="' + (y(refV) - 8) + '" text-anchor="end">' + t(refV) + '°</text>';
+  // precipitation chance as bars along the bottom
+  pts.forEach(function (ix, k) {
+    var pp = h.precipitation_probability[ix] || 0;
+    if (pp >= 5) svg += '<rect class="bar" x="' + (x(k) - 5) + '" y="' + (84 - pp * 0.16) + '" width="10" height="' + (pp * 0.16) + '"/>';
+  });
+  svg += '<path class="line" d="' + path + '"/>';
+  pts.forEach(function (ix, k) {
+    if (k % 3 !== 0) return;
+    svg += '<circle class="dot" cx="' + x(k) + '" cy="' + y(temps[k]) + '" r="3"/>';
+    svg += '<text class="lbl" x="' + x(k) + '" y="' + (y(temps[k]) - 9) + '" text-anchor="middle">' + t(temps[k]) + '°</text>';
+    svg += '<text class="tm" x="' + x(k) + '" y="100" text-anchor="middle">' + (state.day === 0 && k === 0 ? 'NOW' : hhmm(h.time[ix])) + '</text>';
+  });
+  $('trace').innerHTML = svg;
+}
+
+/* sidebar carousel: rotates through the 7 days; ◀ ▶ pins a day and shows it in W-01 */
+var car = { idx: 0, pinned: false };
+function renderCarousel(animate) {
+  var dl = state.data.daily, i = car.pinned ? state.day : car.idx;
+  var card = $('car-card');
+  var pr = dl.precipitation_probability_max[i];
+  card.innerHTML = '<div class="car-day">' + (i === 0 ? 'TODAY' : dayLabel(dl.time[i])) + '</div>' +
+    '<div class="car-icon">' + icon(dl.weather_code[i], true, true) + '</div>' +
+    '<div class="car-range">' + t(dl.temperature_2m_max[i]) + '° <span class="lo">/ ' + t(dl.temperature_2m_min[i]) + '°</span></div>' +
+    '<div class="car-cond">' + describe(dl.weather_code[i])[0] + (pr != null ? ' · ' + pr + '%' : '') + '</div>';
+  if (animate) { card.classList.remove('anim'); void card.offsetWidth; card.classList.add('anim'); }
+  var dots = '';
+  for (var k = 0; k < dl.time.length; k++) dots += '<i' + (k === i ? ' class="on"' : '') + '></i>';
+  $('car-dots').innerHTML = dots;
+  $('car-idx').textContent = (i + 1) + '/' + dl.time.length;
+  document.querySelector('.carousel').classList.toggle('pinned', car.pinned);
+}
+function carouselStep() {
+  if (!state.data || car.pinned) return;
+  car.idx = (car.idx + 1) % state.data.daily.time.length;
+  renderCarousel(true);
+}
+
+function renderSys() {
+  var p = state.place;
+  $('sys-link').textContent = state.data ? 'OPEN-METEO' : 'OFFLINE';
+  $('sys-pos').textContent = p ? places.pos(p.lat, p.lon) : '—';
+  if (state.updatedAt) {
+    var mins = Math.round((Date.now() - state.updatedAt) / 60000);
+    $('sys-sync').textContent = mins < 1 ? 'JUST NOW' : mins + ' MIN AGO';
+    $('sys-sync').classList.toggle('stale', mins > 45);
+  }
+}
+
+function tick() {
+  var n = locNow();
+  $('clock-time').textContent = pad(n.getUTCHours()) + ':' + pad(n.getUTCMinutes());
+  $('clock-date').textContent = WD[n.getUTCDay()] + ' ' + n.getUTCDate() + ' ' + MO[n.getUTCMonth()];
+  renderSys();
+}
+
+/* ---------- load ---------- */
+function load() {
+  if (state.loading) { state.again = true; return; } // runs again when the current load ends
+  state.loading = true; state.again = false;
+  if (!state.data) showStatus('LOCATING');
+  var placeP = state.place ? Promise.resolve(state.place) : locate(), asked = state.place;
+  placeP.then(function (p) {
+    if (state.place && state.place !== asked) throw new Error('superseded'); // a new place was picked meanwhile
+    asked = state.place = p;
+    $('place').textContent = placeName(p);
+    log('POSITION ' + places.label(p).toUpperCase() + (p.approx ? ' [APPROX]' : ''), true);
+    if (!state.data) showStatus('RECEIVING FORECAST');
+    log('REQUESTING FORECAST FROM OPEN-METEO');
+    return forecast(p);
+  }).then(function (data) {
+    if (state.place !== asked) throw new Error('superseded');
+    state.data = data;
+    state.updatedAt = Date.now();
+    var c = data.current;
+    log('FORECAST RECEIVED. ' + t(c.temperature_2m) + '°C, ' + describe(c.weather_code)[0]);
+    render();
+    tick();
+  }).catch(function (e) {
+    if (e.message === 'superseded') return;
+    log('LINK FAILURE: ' + e.message);
+    if (state.data) { renderSys(); return; } // keep showing the last forecast
+    showStatus('NO SIGNAL', 'Could not reach the weather service (' + e.message + '). Check the TV’s internet connection, then press OK to retry.');
+  }).then(function () {
+    state.loading = false;
+    if (state.again) { load(); return; }
+    if (window.boot) boot.ready(!!state.data); // lift the boot screen once the first load ends
+  });
+}
+
+/* ---------- W-02 music: Spotify Web API (what your account is playing on any device) ---------- */
+var SP = window.SPOTIFY || {};
+var DEMO = /[?&]demo\b/.test(location.search);
+var music = { status: 'off', item: null, device: null, playing: false, progress: 0, at: 0, token: null, tokenExp: 0, lastId: null, backoffUntil: 0 };
+
+function request(method, url, headers, body, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.timeout = timeoutMs || 10000;
+    Object.keys(headers || {}).forEach(function (k) { xhr.setRequestHeader(k, headers[k]); });
+    xhr.onload = function () {
+      var j = null;
+      try { j = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) { /* not JSON */ }
+      resolve({ status: xhr.status, json: j });
+    };
+    xhr.onerror = function () { reject(new Error('network error')); };
+    xhr.ontimeout = function () { reject(new Error('timeout')); };
+    xhr.send(body || null);
+  });
+}
+
+// Spotify rotates refresh tokens: keep the newest one on the TV, but start over
+// when spotify-config.js carries a new login.
+function refreshToken() {
+  var seed = localStorage.getItem('sp_seed');
+  if (seed !== SP.refreshToken) {
+    localStorage.setItem('sp_seed', SP.refreshToken);
+    localStorage.setItem('sp_refresh', SP.refreshToken);
+  }
+  return localStorage.getItem('sp_refresh');
+}
+
+// The poller and the TV speaker both ask for tokens: share one refresh, since a
+// rotated refresh token can't be used twice.
+var tokenInFlight = null;
+function accessToken() {
+  if (music.token && Date.now() < music.tokenExp - 60000) return Promise.resolve(music.token);
+  if (tokenInFlight) return tokenInFlight;
+  var body = 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(refreshToken()) +
+    '&client_id=' + encodeURIComponent(SP.clientId);
+  tokenInFlight = request('POST', 'https://accounts.spotify.com/api/token',
+    { 'Content-Type': 'application/x-www-form-urlencoded' }, body).then(function (r) {
+    if (r.status !== 200 || !r.json || !r.json.access_token) {
+      var err = new Error(r.json && r.json.error === 'invalid_grant' ? 'login expired' : 'token HTTP ' + r.status);
+      err.relogin = r.json && r.json.error === 'invalid_grant';
+      throw err;
+    }
+    music.token = r.json.access_token;
+    music.tokenExp = Date.now() + r.json.expires_in * 1000;
+    music.scope = r.json.scope || '';
+    if (r.json.refresh_token) localStorage.setItem('sp_refresh', r.json.refresh_token);
+    startSpeaker();
+    return music.token;
+  });
+  tokenInFlight.then(function () { tokenInFlight = null; }, function () { tokenInFlight = null; });
+  return tokenInFlight;
+}
+
+/* ---------- TV speaker: Spotify Web Playback SDK (needs Premium) ----------
+   The app shows up in Spotify Connect as "WeatherNet 1000" and plays through the TV's
+   current sound output. Pick it in Spotify, or press Play on the remote. */
+// Closing the app removes the TV player, and Spotify stops or carries on elsewhere. So every start
+// takes the sound to the TV: the 'ready' listener moves playback here (decided 2026-12-10).
+// A local dev copy (dev/client.js) doesn't, so running it never pulls the music off the TV.
+var DEV = window.WN_DEV || null;
+var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound };
+var PLAYER_NAME = DEV ? 'WeatherNet 1000 (dev)' : 'WeatherNet 1000'; // how Spotify lists this player
+localStorage.removeItem('sp_tv_at'); // no longer used
+
+function hasScope(s) { return (' ' + (music.scope || '') + ' ').indexOf(' ' + s + ' ') >= 0; }
+
+function startSpeaker() {
+  if (speaker.state !== 'off' || DEMO) return;
+  if (!hasScope('streaming')) {
+    speaker.state = 'nologin';
+    log('TV SPEAKER OFF: RUN SPOTIFY_AUTH.PY AGAIN TO ALLOW SOUND');
+    return;
+  }
+  speaker.state = 'loading';
+  window.onSpotifyWebPlaybackSDKReady = createPlayer;
+  var s = document.createElement('script');
+  s.src = 'https://sdk.scdn.co/spotify-player.js';
+  s.onerror = function () { speaker.state = 'off'; log('TV SPEAKER: CANNOT LOAD SPOTIFY PLAYER · RETRYING'); };
+  document.head.appendChild(s);
+}
+
+function speakerFail(msg) {
+  speaker.state = 'failed'; speaker.deviceId = null;
+  log('TV SPEAKER: ' + msg.toUpperCase());
+}
+
+function createPlayer() {
+  var p = new Spotify.Player({
+    name: PLAYER_NAME,
+    volume: 1,
+    getOAuthToken: function (cb) {
+      accessToken().then(cb, function (e) { log('TV SPEAKER: ' + e.message.toUpperCase()); });
+    }
+  });
+  p.addListener('ready', function (e) {
+    speaker.state = 'ready'; speaker.deviceId = e.device_id;
+    log('TV SPEAKER READY · PICK "' + PLAYER_NAME.toUpperCase() + '" IN SPOTIFY OR PRESS PLAY');
+    if (speaker.wantPlay) playHere();
+  });
+  p.addListener('not_ready', function () { speaker.state = 'connecting'; speaker.deviceId = null; log('TV SPEAKER OFFLINE · RECONNECTING'); });
+  p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TV (' + e.message + ')'); });
+  p.addListener('authentication_error', function (e) { speakerFail('LOGIN REJECTED · RUN SPOTIFY_AUTH.PY AGAIN'); });
+  p.addListener('account_error', function () { speakerFail('NEEDS SPOTIFY PREMIUM'); });
+  p.addListener('playback_error', function (e) { log('TV SPEAKER PLAYBACK ERROR: ' + e.message.toUpperCase()); });
+  p.addListener('autoplay_failed', function () { log('TV SPEAKER: PRESS PLAY ON THE REMOTE TO START SOUND'); });
+  speaker.player = p;
+  speaker.state = 'connecting';
+  p.connect().then(function (ok) { if (!ok) speakerFail('COULD NOT CONNECT'); });
+}
+
+function onTv() { return !!(speaker.deviceId && music.device && music.device.id === speaker.deviceId); }
+
+// Play key: start sound on the TV, or pause/resume when it already plays here.
+function playHere() {
+  if (DEMO) return;
+  if (window.boot && !boot.done()) { boot.after(playHere); return; } // no sound until the loader is gone
+  if (speaker.state === 'nologin') { log('TV SPEAKER OFF: RUN SPOTIFY_AUTH.PY AGAIN TO ALLOW SOUND'); return; }
+  if (speaker.state === 'failed') { log('TV SPEAKER UNAVAILABLE'); return; }
+  if (!speaker.deviceId) { speaker.wantPlay = true; log('TV SPEAKER STARTING…'); return; }
+  speaker.wantPlay = false;
+  if (speaker.player.activateElement) speaker.player.activateElement();
+  if (onTv()) { speaker.player.togglePlay(); return; }
+  log('MOVING PLAYBACK TO TV');
+  accessToken().then(function (tok) {
+    return request('PUT', 'https://api.spotify.com/v1/me/player',
+      { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      JSON.stringify({ device_ids: [speaker.deviceId], play: true }));
+  }).then(function (r) {
+    if (r.status === 403) log('TV SPEAKER: SPOTIFY REFUSED (PREMIUM NEEDED?)');
+    else if (r.status >= 300) log('TV SPEAKER: MOVE FAILED (HTTP ' + r.status + ')');
+    else setTimeout(pollMusic, 1500);
+  }, function (e) { log('TV SPEAKER: ' + e.message.toUpperCase()); });
+}
+
+function pollMusic(retried) {
+  if (DEMO) return demoMusic();
+  if (!SP.clientId || !SP.refreshToken) { music.status = 'off'; renderMusic(); return; }
+  if (Date.now() < music.backoffUntil) return;
+  accessToken().then(function (tok) {
+    return request('GET', 'https://api.spotify.com/v1/me/player?additional_types=episode',
+      { Authorization: 'Bearer ' + tok });
+  }).then(function (r) {
+    if (r.status === 401 && !retried) { music.token = null; return pollMusic(true); }
+    if (r.status === 429) { music.backoffUntil = Date.now() + 30000; return; }
+    if (r.status === 204 || (r.status === 200 && (!r.json || !r.json.item))) {
+      if (music.status !== 'idle') log('AUDIO: NO ACTIVE PLAYBACK');
+      music.status = 'idle'; music.item = null; renderMusic(); return;
+    }
+    if (r.status !== 200) throw new Error('player HTTP ' + r.status);
+    var j = r.json;
+    music.item = j.item; music.device = j.device; music.playing = j.is_playing;
+    music.progress = j.progress_ms || 0; music.at = Date.now();
+    music.status = j.is_playing ? 'playing' : 'paused';
+    if (j.item.id !== music.lastId) {
+      music.lastId = j.item.id;
+      log('NOW PLAYING: ' + j.item.name + ' — ' + artistNames(j.item));
+    }
+    renderMusic();
+  }).catch(function (e) {
+    if (e.relogin) { music.status = 'relogin'; renderMusic(); return; }
+    if (music.status !== 'error') log('AUDIO LINK FAILURE: ' + e.message);
+    if (!music.item) { music.status = 'error'; renderMusic(); }
+  });
+}
+
+function artistNames(item) {
+  if (item.artists) return item.artists.map(function (a) { return a.name; }).join(', ');
+  if (item.show) return item.show.name; // podcast episode
+  return '';
+}
+function mmss(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); }
+
+// The song title. On a new song the old title goes at once and the new one types in, letter by
+// letter behind a block cursor; the cursor then blinks three times and goes.
+// Status messages (no playback, errors) and the first title after the loader appear at once.
+var trk = { target: '', shown: false, timer: 0 };
+function fitTrack(el, text) { // font size that fits the whole title, worked out before typing starts
+  el.textContent = text;
+  el.style.fontSize = '';
+  var size = 76;
+  while (el.scrollWidth > el.clientWidth && size > 40) { size -= 4; el.style.fontSize = size + 'px'; }
+}
+function setTrack(text, idle) {
+  var el = $('track');
+  clearTimeout(trk.timer);
+  trk.target = text;
+  el.classList.toggle('idle', !!idle);
+  if (idle) { el.textContent = text; el.style.fontSize = ''; trk.shown = false; return; }
+  fitTrack(el, text); // the final size, so the text doesn't change size while it types
+  if (!trk.shown || (window.boot && !boot.done())) { trk.shown = true; return; } // first title: at once
+  function html(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
+  var pos = 0;
+  function step() {
+    var end = pos >= text.length;
+    el.innerHTML = html(text.slice(0, pos)) + '<span class="cur' + (end ? ' end' : '') + '">&nbsp;</span>';
+    if (end) { trk.timer = setTimeout(function () { el.textContent = text; }, 1250); return; } // three blinks, then just the text
+    pos++;
+    trk.timer = setTimeout(step, 30 + Math.random() * 30); // about 45 ms a letter, a little uneven
+  }
+  step();
+}
+
+function renderMusic() {
+  var tag = $('music-tag'), it = music.item;
+  var msgs = {
+    off: ['SPOTIFY NOT LINKED', 'RUN SPOTIFY_AUTH.PY ON THE MAC, THEN DEPLOY AGAIN', 'OFF'],
+    relogin: ['SPOTIFY LOGIN EXPIRED', 'RUN SPOTIFY_AUTH.PY ON THE MAC, THEN DEPLOY AGAIN', 'OFF'],
+    idle: ['NO PLAYBACK', 'START SPOTIFY ON ANY DEVICE', 'IDLE'],
+    error: ['AUDIO LINK DOWN', 'CANNOT REACH SPOTIFY · RETRYING', 'ERR']
+  };
+  if (!it || msgs[music.status]) {
+    var m = msgs[music.status] || msgs.idle;
+    setTrack(m[0], true);
+    $('track-meta').textContent = m[1];
+    $('track-time').textContent = '';
+    tag.textContent = m[2];
+    $('sys-audio').textContent = m[2] === 'OFF' ? 'NOT LINKED' : m[2];
+    drawWave(null, 0, false);
+    return;
+  }
+  var where = onTv() ? 'ON THIS TV' : music.device ? 'ON ' + music.device.name : '';
+  var album = it.album ? it.album.name : (it.show ? it.show.publisher : '');
+  if (trk.target !== it.name) setTrack(it.name, false);
+  $('track-meta').textContent = [where, artistNames(it), album].filter(Boolean).join(' · ');
+  tag.textContent = music.playing ? (onTv() ? 'TV' : 'AUD') : 'PAUSED';
+  $('sys-audio').textContent = music.playing ? (onTv() ? 'PLAYING ON TV' : 'PLAYING') : 'PAUSED';
+  musicTick();
+}
+
+function musicTick() {
+  var it = music.item;
+  if (!it || (music.status !== 'playing' && music.status !== 'paused')) return;
+  var pos = music.progress + (music.playing ? Date.now() - music.at : 0);
+  pos = Math.min(pos, it.duration_ms);
+  $('track-time').textContent = mmss(pos) + ' / ' + mmss(it.duration_ms);
+  drawWave(it.id || it.name, pos / it.duration_ms, music.playing);
+}
+
+// A wave unique to each track (seeded by its id); the bright part shows how far it has played.
+function drawWave(seedStr, frac, live) {
+  var W = 1300, mid = 90, n = 64, pts = [];
+  var seed = 0, str = seedStr || 'idle';
+  for (var c = 0; c < str.length; c++) seed = (seed * 31 + str.charCodeAt(c)) >>> 0;
+  var rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  var waves = [0, 1, 2, 3].map(function () { return { f: 1 + rnd() * 6, p: rnd() * 6.28, a: 10 + rnd() * 22 }; });
+  var phase = live ? Date.now() / 900 : 0;
+  for (var k = 0; k < n; k++) {
+    var x = 10 + k * (W - 20) / (n - 1), u = k / (n - 1), yv = 0;
+    waves.forEach(function (w, wi) { yv += w.a * Math.sin(u * w.f * 6.28 + w.p + (wi === 0 ? phase : 0)); });
+    pts.push([x, mid - (seedStr ? yv : yv * 0.08)]);
+  }
+  var path = smoothPath(pts), hx = 10 + frac * (W - 20);
+  var svg = '<defs><filter id="wglow" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/>' +
+    '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+    '<clipPath id="cDone"><rect x="0" y="0" width="' + hx + '" height="180"/></clipPath>' +
+    '<clipPath id="cTodo"><rect x="' + hx + '" y="0" width="' + (W - hx) + '" height="180"/></clipPath></defs>' +
+    '<line class="ref" x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '"/>' +
+    '<path class="todo" d="' + path + '" clip-path="url(#cTodo)"/>' +
+    '<path class="done" d="' + path + '" clip-path="url(#cDone)"/>';
+  if (seedStr) {
+    var k2 = Math.round(frac * (n - 1));
+    svg += '<circle class="head" cx="' + hx + '" cy="' + pts[Math.min(n - 1, Math.max(0, k2))][1] + '" r="7"/>';
+  }
+  $('wave').innerHTML = svg;
+}
+
+// ?demo: made-up songs that change every 15 seconds, to see the typed title without Spotify.
+var DEMO_SONGS = [
+  { id: 'demo1', name: 'Who Can It Be Now', duration_ms: 202000, artists: [{ name: 'Men At Work' }], album: { name: 'Business As Usual' } },
+  { id: 'demo2', name: 'Fear of the Dark - 2015 Remaster', duration_ms: 438000, artists: [{ name: 'Iron Maiden' }], album: { name: 'Fear of the Dark' } },
+  { id: 'demo3', name: 'Shock', duration_ms: 302000, artists: [{ name: 'Fear Factory' }], album: { name: 'Obsolete' } }
+];
+function demoMusic() {
+  var k = Math.floor(Date.now() / 15000) % DEMO_SONGS.length;
+  if (!music.item || music.item.id !== DEMO_SONGS[k].id) {
+    music.item = DEMO_SONGS[k];
+    music.device = { name: 'Living Room TV' };
+    music.playing = true; music.progress = 61000; music.at = Date.now(); music.status = 'playing';
+    log('NOW PLAYING: ' + music.item.name + ' — ' + music.item.artists[0].name + ' (DEMO)');
+  }
+  renderMusic();
+}
+
+/* ---------- switch-off: an old CRT closing down, then exit ---------- */
+// The picture squeezes into a bright horizontal line, the line shrinks to a dot, the dot fades: 2 seconds.
+// CSS animations on their own layers (style.css), so the TV scales the picture without redrawing it.
+// Only Back can show it: Home, Exit and power off hide the app before it can draw anything.
+var crt = null;
+function quit() {
+  try { tizen.application.getCurrentApplication().exit(); } catch (err) { /* browser preview */ }
+}
+function switchOff() {
+  if (crt) { quit(); return; } // Back again: close at once
+  crt = true;
+  document.body.className = 'crt-off';
+  setTimeout(function () {
+    quit();
+    // Browser preview only (the TV has closed the app by now): bring the picture back.
+    setTimeout(function () { document.body.className = ''; crt = null; }, 1200);
+  }, 2000);
+}
+
+/* ---------- remote control ---------- */
+// The TV keeps media keys to itself unless the app asks for them.
+try { ['MediaPlay', 'MediaPause', 'MediaPlayPause'].forEach(function (k) { tizen.tvinputdevice.registerKey(k); }); } catch (err) { /* browser preview */ }
+document.addEventListener('keydown', function (e) {
+  if (crt) { if (e.keyCode === 10009) switchOff(); return; } // switching off: only Back, to close at once
+  switch (e.keyCode) {
+    case 37: if (state.data && state.day > 0) { state.day--; car.pinned = true; render(); renderCarousel(true); } break;  // left
+    case 39: if (state.data && state.day < state.data.daily.time.length - 1) { state.day++; car.pinned = true; render(); renderCarousel(true); } break; // right
+    case 13: log('MANUAL REFRESH'); load(); break;                                       // OK
+    case 38: openPlaces(); break;                                                        // up: set position
+    case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause
+    case 10009:                                                                          // Back
+      if (car.pinned && state.data) { state.day = 0; car.pinned = false; car.idx = 0; render(); renderCarousel(true); break; }
+      switchOff();
+      break;
+  }
+});
+
+log('WEATHERNET ONLINE');
+if (!DEMO && speaker.wantPlay) log('TAKING SPOTIFY SOUND TO THIS TV');
+setInterval(tick, 10000);
+setInterval(load, REFRESH_MS);
+setInterval(carouselStep, 6000);
+setInterval(pollMusic, 5000);
+setInterval(musicTick, 1000);
+pollMusic();
+tick();
+modelLines();
+load();

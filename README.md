@@ -1,0 +1,117 @@
+# WeatherNet 1000
+
+A retro-terminal weather and music console for Samsung smart TVs (Tizen). Red phosphor, scanlines,
+a boot sequence, and a CRT switch-off when you leave.
+
+> **Status: preview, version 1.1.0.** It runs every day on the author's TV, but it is not ready for
+> everyone yet. Installing it takes Samsung's developer tools and Developer Mode on the TV, and music
+> needs a Spotify developer app of your own. See [Limits](#limits) and [TODO.md](TODO.md).
+
+![The console: today's weather, a 24-hour trace, the 7-day outlook and what Spotify is playing](docs/screenshots/console.jpg)
+
+| Start-up | Choosing the position |
+| --- | --- |
+| ![The loader: weather satellites answering one by one around a globe](docs/screenshots/loader.jpg) | ![The position popup with its own on-screen keyboard and matching places](docs/screenshots/position.jpg) |
+
+## What it does
+
+- **Weather:** the forecast for where the TV is, from [Open-Meteo](https://open-meteo.com) (no key needed):
+  now, a 24-hour trace and a 7-day outlook.
+- **Position:** estimated from the TV's internet address on the first start. Press ▲ to pick a town,
+  district or street with the remote, on the app's own keyboard. Towns appear while you type;
+  Search also finds streets ([OpenStreetMap](https://www.openstreetmap.org/copyright)).
+- **Music:** what Spotify is playing on your account. The TV also shows up in Spotify as a speaker,
+  "WeatherNet 1000", and takes the sound when the app starts (Spotify Premium needed for sound).
+- **Start-up:** a boot sequence where weather satellites answer one by one and the real forecast models
+  behind Open-Meteo report their latest run.
+- **Back:** returns to today; on today it closes the app with a CRT switch-off.
+
+## What you need
+
+- A Samsung TV with Tizen 6 or newer and
+  [Developer Mode](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-device.html) switched on.
+- [Tizen Studio](https://developer.tizen.org/development/tizen-studio/download) with the TV extensions, and a
+  Samsung TV certificate profile (Certificate Manager, needs a Samsung account) that lists your TV.
+- Python 3 on the computer you deploy from. The scripts are written for macOS; Linux should work.
+- For music: a Spotify app of your own at the [Spotify developer dashboard](https://developer.spotify.com/dashboard)
+  (redirect URI `http://127.0.0.1:8888/callback`, Web API and Web Playback SDK). Sound on the TV needs Spotify Premium.
+
+## Set up
+
+About 1 hour the first time, most of it in Tizen Studio.
+
+1. **Developer Mode on the TV:** open Apps, type `12345` on the remote, switch Developer Mode on and enter
+   your computer's IP address. Restart the TV.
+2. **Certificate:** in Tizen Studio's Certificate Manager, create a Samsung TV certificate profile and add
+   your TV's DUID to it.
+3. **Tell the scripts where your TV is:** copy `tv-env.example.sh` to `tv-env.local.sh` and fill in
+   `TV_IP` and `PROFILE` (the certificate profile's name). The local file is not committed.
+4. **Link Spotify (optional):** `python3 -I spotify_auth.py <your-client-id>`, then sign in in the browser.
+   This writes `weathernet-1000/spotify-config.js`, a login to your account: keep it private
+   (it is in `.gitignore`). Without it the app shows the weather only.
+5. **Start the relay to the TV** in a terminal of its own (macOS may block the Tizen tools from the local
+   network otherwise): `python3 -I sdbrelay.py <TV_IP>`
+6. **Build, sign, install and start:** `./deploy.sh weathernet-1000`. The app then sits in the TV's app list
+   as "WeatherNet 1000".
+
+## Develop locally
+
+Every change can be seen on the computer first, without the TV.
+
+- `dev/window.sh` opens the app in a small window of its own (960×540) and starts the dev server
+  (`dev/server.py`, http://localhost:8770), which reloads the page on every save.
+- Keyboard: arrows and Enter act as the remote, Esc is Back, Space is Play.
+- Add to the address (or give as an argument to `dev/window.sh`): `reset` (forget saved data, like a first start),
+  `noip` (the position estimate fails), `demo` (made-up songs, no Spotify needed),
+  `sound` (the local copy takes the Spotify sound like the TV does).
+- `./debug.sh weathernet-1000` starts the app on the TV with DevTools on localhost:9222;
+  `python3 -I cdp_eval.py "<js>"` runs JavaScript in it.
+
+### With Claude Code
+
+`.claude/` holds a project skill, `deploy`, and the dev-server config for [Claude Code](https://claude.com/claude-code).
+With it, Claude runs and checks every change in the local window first, and deploys to the TV only when you ask.
+
+## Limits
+
+What doesn't work yet, or works only for the author's setup:
+
+- **Spotify login is built into the app package.** Each household needs its own Spotify developer app,
+  and a Spotify app in development mode plays only for the accounts you add to its user list.
+  A login on the TV with a QR code is planned (TODO item 2).
+- **Developer install only.** The app isn't in Samsung's app store. It is signed with your own certificate,
+  so it installs only on TVs that certificate lists.
+- **Tested on one TV:** a 1920×1080 Samsung TV with Tizen 6+ and the Samsung Smart Remote. Other models
+  may differ. The Smart Remote has no Play key, so "Play on TV" can't be reached from it yet (TODO item 8).
+- **Weather:** English texts and metric units. The position estimate from the internet address can be a town off.
+  Street search allows one request a second (OpenStreetMap's rule).
+- **One screen of views:** weather and music only. More views, and the channel key to switch them, are planned
+  (TODO items 3 and 10).
+
+## Versions
+
+The app follows [semantic versioning](https://semver.org). Changes are listed in [CHANGELOG.md](CHANGELOG.md),
+and each release is a git tag (`v1.1.0`). The loader shows the version at the bottom left.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `weathernet-1000/` | The TV app: `index.html`, `app.js` (weather, music, remote), `boot.js` (start-up sequence), `places.js` (position and its popup), `layout.js` (which view goes where), `style.css`, `config.xml` |
+| `deploy.sh`, `debug.sh`, `tv-env.sh` | Build and install on the TV, debug mode, shared settings |
+| `sdbrelay.py` | Forwards a local port to the TV's developer port |
+| `spotify_auth.py` | One-time Spotify login |
+| `dev/` | Local dev server, small app window, dev-only helpers |
+| `icon-src/` | The app icon's source and render script |
+| `docs/screenshots/` | The pictures in this README |
+| `.claude/` | Claude Code project skill and dev-server config |
+| `TODO.md`, `CHANGELOG.md` | What's next, and what changed in each version |
+
+## Credits
+
+Weather data by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Place search by Open-Meteo geocoding and
+[Nominatim](https://nominatim.org), data © OpenStreetMap contributors (ODbL). Not affiliated with Samsung or Spotify.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

@@ -1,0 +1,75 @@
+/* Boot screen (WeatherNet loader). Laid out at 1280x720 and scaled 1.5x to fill the 1920x1080 stage. */
+#boot {
+  --ink: #ff3322; --dim: #6e1610; --mid: #b3241a; --hot: #ffe2dc;
+  --bpanel: rgba(255, 40, 25, .04); --bline: rgba(255, 51, 34, .22);
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 55%, #1c0403 0%, #060101 62%);
+  color: var(--ink); font: 14px/1.5 "Share Tech Mono", ui-monospace, Menlo, monospace;
+  text-transform: none; transition: opacity .5s ease-in;
+}
+#boot.out { opacity: 0; }
+.bt-app {
+  position: absolute; left: 0; top: 0; width: 1280px; height: 720px;
+  transform: scale(1.5); transform-origin: 0 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 14px 30px;
+}
+.bt-app * { box-sizing: border-box; min-width: 0; }
+.bt-head, .bt-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bt-head { border-bottom: 1px solid var(--bline); padding-bottom: 12px; }
+.bt-foot { border-top: 1px solid var(--bline); padding-top: 10px; color: var(--mid); font-size: 13px; }
+.bt-brand { display: flex; align-items: center; gap: 14px; }
+.bt-brand svg { width: 42px; height: 42px; flex: none; }
+.bt-brand b { font: 700 28px/1 "Chakra Petch", sans-serif; letter-spacing: .32em; color: var(--ink); text-shadow: 0 0 14px rgba(255, 51, 34, .55); }
+.bt-brand span { display: block; color: var(--mid); font-size: 13px; margin-top: 4px; }
+.bt-clock { text-align: right; color: var(--mid); font-size: 13px; }
+.bt-clock b { display: block; color: var(--ink); font: 500 20px/1.1 "Chakra Petch", sans-serif; font-variant-numeric: tabular-nums; }
+.bt-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr); gap: 26px; padding-top: 14px; padding-bottom: 14px; min-height: 0; }
+.bt-panel { border: 1px solid var(--bline); background: var(--bpanel); padding: 14px 16px; min-height: 0; overflow: hidden; position: relative; }
+.bt-panel h2 { margin: 0 0 10px; font: 500 15px/1.2 "Chakra Petch", sans-serif; color: var(--mid); letter-spacing: .06em; }
+.bt-log { display: flex; flex-direction: column; justify-content: flex-end; height: calc(100% - 28px); overflow: hidden; }
+.bt-log div { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); opacity: .9; }
+.bt-log div.ok::after { content: " OK"; color: var(--hot); }
+.bt-log div.warn { color: var(--hot); }
+.bt-log div.faint { color: var(--mid); }
+.bt-log div.sub { color: var(--mid); }
+.bt-log div.sub.ok, .bt-log div.sub.err { color: var(--ink); }
+/* a line still waiting: "..." builds up dot by dot, over and over */
+.bt-log div.wait::after { content: "..."; display: inline-block; width: 0; white-space: nowrap; margin-left: .6ch; overflow: hidden; vertical-align: bottom; color: var(--mid); animation: bt-dots 1.1s steps(4, end) infinite; }
+@keyframes bt-dots { to { width: 4ch; } }
+.bt-log div.err::after { /* red ERR block */
+  content: "ERR"; margin-left: .6em; padding: 0 .45em; background: var(--ink); color: #060101;
+  box-shadow: 0 0 10px rgba(255, 51, 34, .75); animation: none;
+}
+.bt-log div.err { color: var(--hot); }
+.bt-log .cur::after { content: "\2588"; animation: bt-blink 1s steps(1) infinite; color: var(--ink); }
+.bt-stage { position: relative; min-height: 300px; }
+.bt-stage canvas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
+.bt-readout { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; }
+.bt-readout b { display: block; font: 700 76px/1 "Chakra Petch", sans-serif; color: var(--ink); text-shadow: 0 0 22px rgba(255, 51, 34, .6); font-variant-numeric: tabular-nums; }
+.bt-readout span { color: var(--mid); font-size: 13px; }
+.bt-subs { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; }
+.bt-subs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 13px; }
+.bt-subs .n { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-subs .s { color: var(--mid); white-space: nowrap; }
+.bt-subs li.done .s { color: var(--hot); }
+.bt-bar { grid-column: 1 / -1; height: 6px; background: rgba(255, 51, 34, .1); position: relative; overflow: hidden; }
+.bt-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 7px); box-shadow: 0 0 8px rgba(255, 51, 34, .6); }
+.bt-stats { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border-top: 1px solid var(--bline); padding-top: 14px; }
+.bt-stats div { color: var(--mid); font-size: 13px; }
+.bt-stats b { display: block; color: var(--ink); font: 500 20px/1.2 "Chakra Petch", sans-serif; font-variant-numeric: tabular-nums; }
+.bt-online { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; background: rgba(6, 1, 1, .72); opacity: 0; transition: opacity .4s; padding: 16px; }
+.bt-online.show { opacity: 1; }
+.bt-online h1 { margin: 0 -.32em 0 0; position: relative; font: 700 100px/1.05 "Chakra Petch", sans-serif; letter-spacing: .32em; color: var(--ink); text-shadow: 0 0 14px rgba(255, 51, 34, .55), 0 0 34px rgba(255, 51, 34, .45); }
+.bt-online h1 span { display: block; }
+.bt-online.show h1 span { animation: bt-power 1.1s steps(1) both; }
+.bt-online.show h1 span + span { animation-delay: .15s; }
+.bt-online.show h1 { animation: bt-glitch 2.4s steps(1) infinite; }
+.bt-online p { margin: 0; color: var(--hot); font-size: 16px; max-width: 36em; }
+.bt-online small { color: var(--mid); font-size: 13px; }
+.bt-flash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--ink); opacity: 0; mix-blend-mode: screen; }
+.bt-flash.go { animation: bt-flash .7s ease-out; }
+@keyframes bt-blink { 50% { opacity: 0; } }
+@keyframes bt-flash { 0% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes bt-power { 0% { opacity: .35; } 30% { opacity: 1; } 36% { opacity: .25; } 42% { opacity: 1; } 80% { opacity: .6; } 84% { opacity: 1; } }
+@keyframes bt-glitch { 0%, 100% { transform: none; clip-path: none; } 8% { transform: translate(-4px, 2px); clip-path: inset(10% 0 55% 0); } 9% { transform: translate(5px, -1px); clip-path: inset(60% 0 8% 0); } 10% { transform: none; clip-path: none; } 52% { transform: translate(3px, 0) skewX(-6deg); } 53% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bt-online.show h1, .bt-online.show h1 span, .bt-log .cur::after { animation: none; } }

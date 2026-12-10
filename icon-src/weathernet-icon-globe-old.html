@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- Source for weathernet-1000/icon.png: the loader's red globe on black + "WN-1000".
+     Render: ./icon-src/render-icon.sh  (headless Chrome, 512x512) -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap">
+<style>html,body{margin:0;background:#000;width:512px;height:512px;overflow:hidden}canvas{display:block}</style>
+</head><body><canvas id="c" width="512" height="512"></canvas>
+<script>
+var S = 512, cx = document.getElementById('c').getContext('2d');
+function draw() {
+  /* ground: black with a dim red bloom behind the globe */
+  cx.fillStyle = '#000'; cx.fillRect(0, 0, S, S);
+  var ox = 256, oy = 212, R = 138;
+  var g = cx.createRadialGradient(ox, oy, 10, ox, oy, 250);
+  g.addColorStop(0, 'rgba(120,12,6,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  cx.fillStyle = g; cx.fillRect(0, 0, S, S);
+
+  /* same globe as the loader (boot.js), frozen at 100 % */
+  var seed = 7, rnd = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+  var v3 = function (lat, lon) { return [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)]; };
+  var a = 2.2, tilt = .38;
+  function proj(v) {
+    var ca = Math.cos(a), sa = Math.sin(a), x = v[0] * ca - v[2] * sa, z = v[0] * sa + v[2] * ca, y = v[1];
+    var ct = Math.cos(tilt), st = Math.sin(tilt);
+    return [ox + x * R, oy - (y * ct - z * st) * R, y * st + z * ct];
+  }
+  var i, j, k, q;
+  cx.lineWidth = 1.4;
+  for (k = -60; k <= 60; k += 30) {
+    cx.beginPath();
+    for (j = 0; j <= 72; j++) { q = proj(v3(k * Math.PI / 180, j / 72 * Math.PI * 2)); if (j) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }
+    cx.strokeStyle = 'rgba(255,51,34,.22)'; cx.stroke();
+  }
+  for (k = 0; k < 12; k++) {
+    cx.beginPath();
+    for (j = 0; j <= 48; j++) { q = proj(v3(-Math.PI / 2 + j / 48 * Math.PI, k / 12 * Math.PI * 2)); if (j) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }
+    cx.strokeStyle = 'rgba(255,51,34,.16)'; cx.stroke();
+  }
+  cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.strokeStyle = 'rgba(255,51,34,.7)'; cx.lineWidth = 2; cx.stroke();
+  /* dot-matrix land */
+  var NN = 1600;
+  for (i = 0; i < NN; i++) {
+    var y = 1 - 2 * (i + .5) / NN, r = Math.sqrt(1 - y * y), th = i * 2.39996, lat = Math.asin(y), lon = th % (Math.PI * 2);
+    var land = Math.sin(lat * 3.1 + 1) + Math.cos(lon * 2 + lat * 1.7) + .7 * Math.sin(lon * 5 - lat * 4) + .4 * Math.cos(lat * 9 + lon * 3);
+    if (!(land > .55 && Math.abs(lat) < 1.35)) continue;
+    q = proj([Math.cos(th) * r, y, Math.sin(th) * r]);
+    if (q[2] < 0) continue;
+    cx.fillStyle = 'rgba(255,51,34,' + (.25 + q[2] * .7) + ')'; cx.fillRect(q[0] - 1.6, q[1] - 1.6, 3.2, 3.2);
+  }
+  /* defense-network links and nodes */
+  var NODES = [];
+  for (i = 0; i < 34; i++) NODES.push({ p: v3((rnd() - .5) * 2.2, rnd() * Math.PI * 2), to: i ? Math.floor(rnd() * i) : 0 });
+  cx.shadowColor = '#ff3322'; cx.shadowBlur = 6;
+  NODES.forEach(function (n) {
+    var m = NODES[n.to]; if (m === n) return;
+    cx.beginPath(); var pen = false, vis = false;
+    for (var jj = 0; jj <= 24; jj++) {
+      var t = jj / 24, v = [0, 1, 2].map(function (c) { return m.p[c] * (1 - t) + n.p[c] * t; });
+      var L = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), lift = 1 + .08 * Math.sin(Math.PI * t);
+      var qq = proj(v.map(function (c) { return c / L * lift; }));
+      if (qq[2] > -.15) { vis = true; if (pen) cx.lineTo(qq[0], qq[1]); else cx.moveTo(qq[0], qq[1]); pen = true; } else pen = false;
+    }
+    if (vis) { cx.strokeStyle = 'rgba(255,80,60,.8)'; cx.lineWidth = 1.8; cx.stroke(); }
+  });
+  NODES.forEach(function (n, ix) {
+    var qq = proj(n.p); if (qq[2] < -.05) return;
+    cx.beginPath(); cx.arc(qq[0], qq[1], ix % 7 === 0 ? 5 : 3.2, 0, 7);
+    cx.fillStyle = ix % 7 === 0 ? '#ffe2dc' : '#ff3322'; cx.fill();
+  });
+  cx.shadowBlur = 0;
+  /* full progress ring + tick marks */
+  var r2 = R * 1.2;
+  cx.beginPath(); cx.arc(ox, oy, r2, 0, 7); cx.strokeStyle = '#ff3322'; cx.lineWidth = 4;
+  cx.shadowColor = '#ff3322'; cx.shadowBlur = 14; cx.stroke(); cx.shadowBlur = 0;
+  cx.lineWidth = 1.6; cx.strokeStyle = 'rgba(255,51,34,.55)';
+  for (j = 0; j < 60; j++) {
+    var an = j / 60 * Math.PI * 2, l = j % 5 ? 6 : 13;
+    cx.beginPath(); cx.moveTo(ox + Math.cos(an) * (r2 + 9), oy + Math.sin(an) * (r2 + 9));
+    cx.lineTo(ox + Math.cos(an) * (r2 + 9 + l), oy + Math.sin(an) * (r2 + 9 + l)); cx.stroke();
+  }
+  /* WN-1000 */
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  cx.font = '700 86px "Chakra Petch", sans-serif';
+  if (cx.letterSpacing !== undefined) cx.letterSpacing = '6px';
+  cx.shadowColor = 'rgba(255,51,34,.9)'; cx.shadowBlur = 22;
+  cx.fillStyle = '#ff3322'; cx.fillText('WN-1000', 256 + 3, 478);
+  cx.shadowBlur = 0; cx.fillStyle = '#ff4a3a'; cx.fillText('WN-1000', 256 + 3, 478);
+  /* scanlines */
+  cx.fillStyle = 'rgba(0,0,0,.22)';
+  for (j = 0; j < S; j += 4) cx.fillRect(0, j, S, 1.5);
+}
+document.fonts.load('700 86px "Chakra Petch"').then(draw, draw);
+</script></body></html>

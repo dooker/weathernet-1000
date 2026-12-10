@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weathernet-1000",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-I", "dev/server.py", "--port", "8770"],
+      "port": 8770
+    }
+  ]
+}

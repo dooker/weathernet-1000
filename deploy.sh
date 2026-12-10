@@ -1,0 +1,24 @@
+#!/bin/bash
+# Build, sign, install and launch a Tizen web app on the TV.
+# Usage: ./deploy.sh <app-folder>      e.g. ./deploy.sh weathernet-1000
+# Needs: sdbrelay.py running (sdb reaches the TV through 127.0.0.1:36101)
+#        and your Samsung certificate profile (PROFILE in tv-env.local.sh).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+APP_DIR="$(cd "${1:?usage: ./deploy.sh <app-folder>}" && pwd)"
+source "$ROOT/tv-env.sh"
+
+# The version shown in the loader must match config.xml's.
+VER=$(sed -nE 's/.* version="([0-9.]+)" viewmodes.*/\1/p' "$APP_DIR/config.xml")
+if [ -f "$APP_DIR/index.html" ] && grep -q 'id="bt-ver"' "$APP_DIR/index.html" && ! grep -q "id=\"bt-ver\">$VER<" "$APP_DIR/index.html"; then
+  echo "Version mismatch: config.xml says $VER, index.html's bt-ver doesn't. Update both." >&2; exit 1
+fi
+APP_ID=$(sed -nE 's/.*tizen:application id="([^"]+)".*/\1/p' "$APP_DIR/config.xml")
+cd "$APP_DIR"
+rm -rf .buildResult
+"$TIZEN" build-web -- . >/dev/null
+"$TIZEN" package -t wgt -s "$PROFILE" -- .buildResult >/dev/null
+# The TV's installer fails on file names with spaces.
+mv .buildResult/*.wgt .buildResult/app.wgt
+"$TIZEN" install -n app.wgt -s "$TARGET" -- .buildResult | tail -1
+"$TIZEN" run -p "$APP_ID" -s "$TARGET" | tail -1

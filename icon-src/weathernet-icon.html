@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- The app icon: the console badge (W on red, N in a red frame, 1000 below). Render with icon-src/render-icon.sh.
+     Kept inside the middle 60 % so the TV's rounded icon shapes never cut it. -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: Michroma; src: url(https://fonts.gstatic.com/s/michroma/v21/PN_zRfy9qWD8fEagAMg6.ttf); }
+html, body { margin: 0; width: 512px; height: 512px; overflow: hidden; }
+body {
+  background: radial-gradient(circle at 50% 45%, #2a0603 0, #120201 46%, #060101 75%);
+  font-family: Michroma, sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+/* faint scanlines, like the console */
+body::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 2px, transparent 2px 4px); pointer-events: none; }
+.mark { width: 300px; display: flex; flex-direction: column; }
+.badge { display: flex; border: 6px solid #ff3322; box-shadow: 0 0 18px rgba(255,51,34,.55), 0 0 50px rgba(255,40,20,.3); }
+.badge span { flex: 1 1 0; height: 148px; display: flex; align-items: center; justify-content: center; font-size: 84px; line-height: 1; padding-top: 4px; box-sizing: border-box; }
+.w { background: #ff3322; color: #060101; }
+.n { color: #ff3322; text-shadow: 0 0 8px rgba(255,51,34,.9), 0 0 24px rgba(255,40,20,.5); }
+.num {
+  display: flex; justify-content: space-between; padding: 16px 26px 18px;
+  border: 6px solid #ff3322; border-top: 0;
+  box-shadow: 0 10px 22px rgba(255,51,34,.35);
+  font-size: 54px; line-height: 1; color: #ffe2a3; /* the badge's 1000 in the classic theme */
+  text-shadow: 0 0 8px rgba(255,226,163,.7), 0 0 22px rgba(255,51,34,.5);
+}
+</style></head>
+<body><div class="mark">
+  <div class="badge"><span class="w">W</span><span class="n">N</span></div>
+  <div class="num"><span>1</span><span>0</span><span>0</span><span>0</span></div>
+</div></body></html>
