@@ -7,11 +7,11 @@ a boot sequence, and a CRT switch-off when you leave.
 > everyone yet. Installing it takes Samsung's developer tools and Developer Mode on the TV, and music
 > needs a Spotify developer app of your own. See [Limits](#limits), the [issues](https://github.com/dooker/weathernet-1000/issues) and the [roadmap](ROADMAP.md).
 
-![The console: today's weather, a 24-hour trace, the 7-day outlook and what Spotify is playing](docs/screenshots/console.jpg)
+![The console: today's weather, a 24-hour trace, the 7-day outlook and what Spotify is playing](docs/screenshots/console-1.2.0.jpg)
 
 | Start-up | Choosing the position |
 | --- | --- |
-| ![The loader: weather satellites answering one by one around a globe](docs/screenshots/loader.jpg) | ![The position popup with its own on-screen keyboard and matching places](docs/screenshots/position.jpg) |
+| ![The loader: weather satellites answering one by one around a globe](docs/screenshots/loader-1.2.0.jpg) | ![The position popup with its own on-screen keyboard and matching places](docs/screenshots/position-1.2.0.jpg) |
 
 ## What it does
 
@@ -103,7 +103,7 @@ and each release is a git tag (`v1.1.0`). The loader shows the version at the bo
 | `spotify_auth.py` | One-time Spotify login |
 | `dev/` | Local dev server, small app window, dev-only helpers |
 | `icon-src/` | The app icon's source and render script |
-| `docs/screenshots/` | The pictures in this README |
+| `docs/screenshots/` | The pictures in this README, named by version (a new name per update, so no cache shows an old one) |
 | `.claude/` | Claude Code project skill and dev-server config |
 | `ROADMAP.md`, `CHANGELOG.md` | The plan (the tasks are GitHub issues), and what changed in each version |
 
