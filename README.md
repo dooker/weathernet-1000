@@ -3,7 +3,7 @@
 A retro-terminal weather and music console for Samsung smart TVs (Tizen). Red phosphor, scanlines,
 a boot sequence, and a CRT switch-off when you leave.
 
-> **Status: preview, version 1.1.0.** It runs every day on the author's TV, but it is not ready for
+> **Status: preview, version 1.2.0.** It runs every day on the author's TV, but it is not ready for
 > everyone yet. Installing it takes Samsung's developer tools and Developer Mode on the TV, and music
 > needs a Spotify developer app of your own. See [Limits](#limits), the [issues](https://github.com/dooker/weathernet-1000/issues) and the [roadmap](ROADMAP.md).
 
@@ -24,7 +24,7 @@ a boot sequence, and a CRT switch-off when you leave.
   "WeatherNet 1000", and takes the sound when the app starts (Spotify Premium needed for sound).
 - **Start-up:** a boot sequence where weather satellites answer one by one and the real forecast models
   behind Open-Meteo report their latest run.
-- **Back:** returns to today; on today it closes the app with a CRT switch-off.
+- **Back:** lets the 7-day card rotate again if you stepped it with ◀ ▶; otherwise it closes the app with a CRT switch-off.
 
 ## What you need
 
