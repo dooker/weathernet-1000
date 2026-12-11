@@ -7,7 +7,9 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
-## Next version, not released yet
+## 1.3.0 (preview), 2026-12-11
+
+Spotify for any household: the login moves from a file in the app package to a QR code on the TV.
 
 - **Spotify login on the TV with a QR code** (#8): any household links its own account from a phone; nothing
   personal is built into the code any more. Whoever installs the app makes a free Spotify developer app

@@ -108,7 +108,7 @@ What doesn't work yet, or works only for the author's setup:
 ## Versions
 
 The app follows [semantic versioning](https://semver.org). Changes are listed in [CHANGELOG.md](CHANGELOG.md),
-and each release is a git tag (`v1.2.0`). The loader shows the version at the bottom left, and the console
+and each release is a git tag (`v1.3.0`). The loader shows the version at the bottom left, and the console
 at the bottom of the sidebar.
 
 ## Files

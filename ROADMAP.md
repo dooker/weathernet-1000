@@ -11,8 +11,8 @@ the app asks the viewer for it on the TV and remembers the answer in the TV's ap
 | Data | When missing | Required? |
 | --- | --- | --- |
 | Location | The loader estimates it from the internet address and marks it [APPROX]; if that fails, the position popup asks (built) | Yes: the weather needs it |
-| Spotify login | The music panel shows "Link Spotify" with a QR code ([#8](https://github.com/dooker/weathernet-1000/issues/8), built) | No: weather works without it. ▼ skips the prompt and brings it back; later from Settings (#11) |
-| Spotify login expired or revoked | The same QR prompt, saying "Login expired" | No |
+| Spotify login | The music panel shows "UPLINK SPOTIFY" with a glyph (a QR code) ([#8](https://github.com/dooker/weathernet-1000/issues/8), in 1.3.0) | No: weather works without it. ▼ skips the prompt and brings it back; later from Settings (#11) |
+| Spotify login expired or revoked | The same glyph, titled "UPLINK LOST" | No |
 | Settings (flicker, saved places, profiles, theme) | Sensible defaults; the theme is Skynet red | No |
 
 Every prompt needs a working state for: waiting for the viewer, in progress, failed (with retry), skipped,
@@ -36,7 +36,7 @@ ships. A new issue goes where it fits (see [Working with issues](#working-with-i
 
 Removes the built-in login, the last personal data in the app package.
 
-- [x] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code (merged, not on the TV yet)
+- [x] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code (released in 1.3.0)
 - [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (needs #8)
 
 ### 3. Settings screen
