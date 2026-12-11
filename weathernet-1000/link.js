@@ -1,16 +1,18 @@
 /* Spotify login on the TV with a QR code (#8). Nothing personal is built into the app: each household
    links its own Spotify account, through its own free Spotify developer app (Spotify allows 5 accounts
-   per app in development mode, so no app can be shared with everyone).
+   per app in development mode, so no app can be shared with everyone). The app's Client ID is built in
+   at install (SPOTIFY_CLIENT_ID in tv-env.local.sh → spotify-client.js); it is not a secret.
 
    1. The TV makes a one-time secret (PKCE verifier) and a random relay topic, and shows a QR code that
       opens the phone page (docs/login.html) with the topic and the secret's hash.
-   2. On the phone: the household's Client ID (asked once, remembered there), then Spotify's login.
+   2. On the phone: Spotify's login, for the Client ID the QR code carries.
       Spotify returns to the phone page, which posts the one-time code to https://ntfy.sh/<topic>.
    3. The TV polls the topic, trades the code plus its secret for a login, and stores the login in its
       own storage (sp_client, sp_refresh). The code is useless without the secret, which never leaves the TV.
 
    link.start(onChange) begins (or restarts) a code; link.state is one of:
-   waiting, relay-down (still waiting, the relay can't be reached), linking, failed, expired, linked. */
+   waiting, relay-down (still waiting, the relay can't be reached), linking, failed, expired, linked,
+   no-client (no Client ID was built in: no QR code). */
 var link = (function () {
   'use strict';
   // where the phone page lives (docs/login.html on GitHub Pages). The local dev server serves the same
@@ -19,6 +21,7 @@ var link = (function () {
     ? 'http://127.0.0.1:' + (location.port || 80) + '/login.html'
     : 'https://dooker.github.io/weathernet-1000/login.html';
   var RELAY = 'https://ntfy.sh/';
+  var CLIENT = /^[0-9a-f]{32}$/.test(window.SPOTIFY_CLIENT_ID || '') ? window.SPOTIFY_CLIENT_ID : '';
   var VALID_MS = 15 * 60 * 1000, POLL_MS = 6000; // ntfy.sh allows one request per 5 s per address, after a burst
   var api = { state: null, url: '', reason: '', until: 0, name: '' };
   var timer = null, seq = 0, onChange = function () {}, verifier = '', topic = '', fails = 0;
@@ -90,15 +93,13 @@ var link = (function () {
   function start(cb) {
     if (cb) onChange = cb;
     stop();
+    if (!CLIENT) { set('no-client'); return; }
     var my = ++seq;
     verifier = randomString(64);
     topic = 'wn1000-' + randomString(24);
     fails = 0;
     api.until = Date.now() + VALID_MS;
-    api.url = PAGE + '#s=' + topic + '&c=' + b64url(sha256(verifier));
-    // the household's Client ID, once the TV knows it: later people only log in (it isn't a secret)
-    var cid = localStorage.getItem('sp_client') || localStorage.getItem('sp_client_last') || '';
-    if (/^[0-9a-f]{32}$/.test(cid)) api.url += '&i=' + cid;
+    api.url = PAGE + '#s=' + topic + '&c=' + b64url(sha256(verifier)) + '&i=' + CLIENT;
     set('waiting');
     var tick = function () {
       if (my !== seq) return;
@@ -129,7 +130,7 @@ var link = (function () {
         if (!line) return;
         try {
           var ev = JSON.parse(line), m = ev.event === 'message' && JSON.parse(ev.message);
-          if (m && m.code && m.client_id && m.redirect_uri) found = m;
+          if (m && m.code && m.redirect_uri) found = m;
           else if (m && m.error) found = m;
         } catch (e) { /* not ours */ }
       });
@@ -138,10 +139,10 @@ var link = (function () {
   }
 
   function exchange(m, my) {
-    if (m.error) { set('failed', m.error === 'access_denied' ? 'CANCELLED ON THE PHONE' : 'SPOTIFY SAID NO (' + String(m.error).toUpperCase() + ')'); return; }
+    if (m.error) { set('failed', m.error === 'access_denied' ? 'HUMAN ABORTED ON HANDHELD' : 'SPOTIFY DENIED ACCESS (' + String(m.error).toUpperCase() + ')'); return; }
     set('linking');
     var body = 'grant_type=authorization_code&code=' + encodeURIComponent(m.code) +
-      '&redirect_uri=' + encodeURIComponent(m.redirect_uri) + '&client_id=' + encodeURIComponent(m.client_id) +
+      '&redirect_uri=' + encodeURIComponent(m.redirect_uri) + '&client_id=' + encodeURIComponent(CLIENT) +
       '&code_verifier=' + encodeURIComponent(verifier);
     return xhr('POST', 'https://accounts.spotify.com/api/token', { 'Content-Type': 'application/x-www-form-urlencoded' }, body)
       .then(function (r) {
@@ -150,13 +151,12 @@ var link = (function () {
         try { j = JSON.parse(r.text); } catch (e) { /* not JSON */ }
         if (r.status !== 200 || !j || !j.refresh_token) {
           var err = (j && j.error) || '', why = (j && j.error_description) || '';
-          set('failed', /redirect/i.test(why) ? 'REDIRECT URI MISSING IN YOUR SPOTIFY APP'
-            : err === 'invalid_client' ? 'WRONG CLIENT ID' : err === 'invalid_grant' ? 'CODE ALREADY USED'
-            : 'SPOTIFY SAID NO (' + (err || 'HTTP ' + r.status).toUpperCase() + ')');
+          set('failed', /redirect/i.test(why) ? 'REDIRECT URI ABSENT FROM YOUR SPOTIFY APP'
+            : err === 'invalid_client' ? 'CLIENT ID NOT IN SPOTIFY DATABANKS' : err === 'invalid_grant' ? 'LOGIN ALREADY CONSUMED'
+            : 'SPOTIFY DENIED ACCESS (' + (err || 'HTTP ' + r.status).toUpperCase() + ')');
           return;
         }
-        localStorage.setItem('sp_client', m.client_id);
-        localStorage.setItem('sp_client_last', m.client_id); // kept after the login is forgotten, for the next QR code
+        localStorage.setItem('sp_client', CLIENT);
         localStorage.setItem('sp_refresh', j.refresh_token);
         api.access = { token: j.access_token, exp: Date.now() + j.expires_in * 1000, scope: j.scope || '' };
         return xhr('GET', 'https://api.spotify.com/v1/me', { Authorization: 'Bearer ' + j.access_token }).then(function (me) {
@@ -170,7 +170,7 @@ var link = (function () {
           stop();
           set('linked');
         });
-      }, function () { if (my === seq) set('failed', 'CANNOT REACH SPOTIFY'); });
+      }, function () { if (my === seq) set('failed', 'SPOTIFY BEYOND THE STORM FRONT'); });
   }
 
   api.start = start;

@@ -15,7 +15,7 @@ Run:  python3 -I dev/server.py            then open http://127.0.0.1:8770
 The helpers (dev/client.js) are added to pages by this server only; they never reach the TV.
 Standard library only.
 """
-import argparse, json, os, sys, threading, time
+import argparse, json, os, re, sys, threading, time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -68,6 +68,18 @@ def watch():
         print(("styles: " if kind == "css" else "reload: ") + ", ".join(rel), flush=True)
 
 
+def spotify_client_js():
+    """The home's Spotify Client ID, from SPOTIFY_CLIENT_ID in tv-env.local.sh (or the environment)."""
+    cid = os.environ.get("SPOTIFY_CLIENT_ID", "")
+    try:
+        for line in open(os.path.join(ROOT, "tv-env.local.sh")):
+            m = re.match(r"\s*SPOTIFY_CLIENT_ID=[\"']?([0-9a-f]{32})", line)
+            if m: cid = m.group(1)
+    except OSError:
+        pass
+    return ("window.SPOTIFY_CLIENT_ID = '%s';\n" % cid).encode()
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=APP, **kw)
@@ -89,6 +101,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(open(CLIENT, "rb").read(), "text/javascript; charset=utf-8")
         if path == "/__dev/events":
             return self.events()
+        if path == "/spotify-client.js":  # deploy.sh writes this into the package; here it comes from tv-env.local.sh
+            return self.send_bytes(spotify_client_js(), "text/javascript; charset=utf-8")
         if path == "/login.html":  # the phone page of the Spotify link (docs/login.html, GitHub Pages in production)
             return self.send_bytes(open(os.path.join(ROOT, "docs", "login.html"), "rb").read(), "text/html; charset=utf-8")
         if path == "/favicon.ico":  # the app's own icon in the browser tab

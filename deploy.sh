@@ -12,6 +12,14 @@ source "$ROOT/tv-env.sh"
 if [ -f "$APP_DIR/spotify-config.js" ]; then
   echo "$APP_DIR/spotify-config.js holds an old Spotify login and would go into the package. Delete it: the TV links Spotify with a QR code now." >&2; exit 1
 fi
+# The home's Spotify app goes into the package (a Client ID is not a secret), so the glyph can carry it.
+if [[ ! "${SPOTIFY_CLIENT_ID:-}" =~ ^[0-9a-f]{32}$ ]]; then
+  echo "No valid SPOTIFY_CLIENT_ID in tv-env.local.sh: the app runs without music. See the README, \"Spotify app\"." >&2
+  SPOTIFY_CLIENT_ID=""
+fi
+printf "// Written by deploy.sh from tv-env.local.sh: this home's Spotify app. Not a secret.\nwindow.SPOTIFY_CLIENT_ID = '%s';\n" \
+  "$SPOTIFY_CLIENT_ID" > "$APP_DIR/spotify-client.js"
+trap 'rm -f "$APP_DIR/spotify-client.js"' EXIT
 # The version shown in the loader must match config.xml's.
 VER=$(sed -nE 's/.* version="([0-9.]+)" viewmodes.*/\1/p' "$APP_DIR/config.xml")
 if [ -f "$APP_DIR/index.html" ] && grep -q 'id="bt-ver"' "$APP_DIR/index.html" && ! grep -q "id=\"bt-ver\">$VER<" "$APP_DIR/index.html"; then
