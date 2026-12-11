@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Link Spotify · WeatherNet 1000</title>
 <!-- The phone side of the TV's Spotify login (issue #8). Opened from the QR code on the TV:
-     #s=<relay topic>&c=<PKCE challenge>. Spotify returns here with ?code=…&state=<topic>; the page posts
+     #s=<relay topic>&c=<PKCE challenge>[&i=<Client ID the TV already knows>]. Spotify returns here with ?code=…&state=<topic>; the page posts
      the code to https://ntfy.sh/<topic>, where the TV picks it up. The code is useless without the
      secret that stays on the TV. Nothing is sent anywhere else, and nothing is stored but the Client ID. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap">
@@ -63,6 +63,7 @@
     </details>
     <label for="cid">YOUR SPOTIFY APP'S CLIENT ID</label>
     <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 letters and digits">
+    <div class="note" id="cid-note"></div>
     <div class="err" id="cid-err"></div>
     <button id="go">LOG IN WITH SPOTIFY</button>
     <p class="note">This phone remembers the Client ID for next time. Your Spotify password goes only to Spotify.</p>
@@ -157,9 +158,12 @@
   if (!TOPIC.test(h.s || '') || !/^[A-Za-z0-9_-]{43}$/.test(h.c || '')) { show('lost'); return; }
   show('start');
   $('uri').textContent = here;
-  var known = localStorage.getItem('wn_client') || '';
+  // the TV sends the household's Client ID once someone has linked; otherwise this phone may remember one
+  var fromTv = /^[0-9a-f]{32}$/.test(h.i || '') ? h.i : '';
+  var known = fromTv || localStorage.getItem('wn_client') || '';
   $('cid').value = known;
   $('guide').open = !known;
+  if (fromTv) $('cid-note').textContent = 'Filled in by your TV. Just log in. Your Spotify account must be listed under User Management in this Spotify app; ask whoever made it.';
   $('copy').onclick = function () {
     (navigator.clipboard ? navigator.clipboard.writeText(here) : Promise.reject()).then(
       function () { $('copy').textContent = 'Copied'; }, function () { $('copy').textContent = 'Select the address and copy it'; });

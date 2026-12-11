@@ -96,6 +96,9 @@ var link = (function () {
     fails = 0;
     api.until = Date.now() + VALID_MS;
     api.url = PAGE + '#s=' + topic + '&c=' + b64url(sha256(verifier));
+    // the household's Client ID, once the TV knows it: later people only log in (it isn't a secret)
+    var cid = localStorage.getItem('sp_client') || localStorage.getItem('sp_client_last') || '';
+    if (/^[0-9a-f]{32}$/.test(cid)) api.url += '&i=' + cid;
     set('waiting');
     var tick = function () {
       if (my !== seq) return;
@@ -153,6 +156,7 @@ var link = (function () {
           return;
         }
         localStorage.setItem('sp_client', m.client_id);
+        localStorage.setItem('sp_client_last', m.client_id); // kept after the login is forgotten, for the next QR code
         localStorage.setItem('sp_refresh', j.refresh_token);
         api.access = { token: j.access_token, exp: Date.now() + j.expires_in * 1000, scope: j.scope || '' };
         return xhr('GET', 'https://api.spotify.com/v1/me', { Authorization: 'Bearer ' + j.access_token }).then(function (me) {

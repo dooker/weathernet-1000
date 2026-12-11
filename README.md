@@ -52,7 +52,8 @@ About 1 hour the first time, most of it in Tizen Studio.
    as "WeatherNet 1000".
 6. **Link Spotify on the TV (optional):** the music panel shows a QR code. Scan it with your phone, paste your
    Spotify app's Client ID the first time (the page shows how to make the app: about 3 minutes), and log in.
-   The login stays on the TV only. ▼ skips it; the weather works without music.
+   After that the TV puts the Client ID in its QR code, so others in the household only log in; their
+   Spotify accounts must be listed under User Management in your Spotify app. The login stays on the TV only. ▼ skips it; the weather works without music.
 
 ## Develop locally
 
