@@ -25,9 +25,8 @@ var layout = (function () {
 
   var SLOTS = [
     { id: 'W-01', x: 480, y: 36, w: 1404, h: 480 },
-    { id: 'W-02', x: 480, y: 536, w: 1404, h: 508 }
+    { id: 'W-02', x: 480, y: 536, w: 1404, h: 460 } // ends above the button row (#17, buttons.js); the sidebar keeps its full height
   ];
-  if (/[?&]buttons\b/.test(location.search)) SLOTS[1].h = 460; // the button row example (#17, buttons.js) needs room below; the sidebar keeps its full height
 
   var VIEWS = {
     MET: {

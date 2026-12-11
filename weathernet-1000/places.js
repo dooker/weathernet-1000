@@ -2,7 +2,7 @@
    - Saved places live in localStorage 'wn_places' as {v: 1, list: [{id, name, area, lat, lon}], current: id}.
    - guess(): an approximate place from the TV's internet address (two services, the second as backup).
    - open(opts): the position popup, in the console's panel design. Used by the loader when no position
-     can be found, and from the console (▲) to set a new place. It draws its own keyboard, so the TV's
+     can be found, and from Settings › Position to set a new place. It draws its own keyboard, so the TV's
      keyboard never opens. Typing suggests matching saved places at once, then towns (Open-Meteo
      geocoding) and districts and streets (Photon, an OpenStreetMap search made for search-as-you-type,
      nearest to the place in use first). The Search key also asks OpenStreetMap Nominatim for exact
@@ -107,6 +107,16 @@ var places = (function () {
     s.current = found.id;
     write(s);
     return found;
+  }
+
+  // Settings › Places (#6): the saved places, newest first, and removing one. The place in use stays.
+  function saved() { return read().list.slice().reverse(); }
+  function remove(id) {
+    var s = read();
+    if (id === s.current) return false;
+    s.list = s.list.filter(function (x) { return x.id !== id; });
+    write(s);
+    return true;
   }
 
   /* ---------- approximate place from the internet address ---------- */
@@ -338,6 +348,6 @@ var places = (function () {
     cur.key(e.keyCode);
   }, true);
 
-  return { current: current, guess: guess, open: open, close: close, pos: pos, label: label,
+  return { current: current, guess: guess, open: open, close: close, pos: pos, label: label, saved: saved, remove: remove, save: save,
     isOpen: function () { return !!cur; } };
 })();

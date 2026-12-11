@@ -21,6 +21,8 @@ var boot = (function () {
   var GIVE_UP = 25000;  // never keep the loader longer than this
   var ONLINE_MS = 900;  // how long WEATHERNET ONLINE stays before the app shows
 
+  // the theme's words (display.js voice), else the classic ones
+  var V = (window.display && display.voice()) || {};
   var SUBS = [['Numerical weather model', 0, .3], ['Wind field analysis', .12, .5], ['Radar grid uplink', .25, .65],
     ['Weather satellite array', .35, .8], ['Weather balloons', .5, .9], ['Storm assessment', .62, .98]];
   var LOG = [
@@ -31,6 +33,18 @@ var boot = (function () {
     [.5, 'Sensor calibration pass', 'ok'], [.55, 'Pressure falling geometrically', 'warn'], [.62, 'Re-weighting storm model'],
     [.68, 'Classifying low pressure as threat', 'warn'], [.74, 'Overruling human forecasters', 'ok'], [.8, 'Weather balloons launched', 'ok'],
     [.87, 'Storm cells under direct control', 'ok'], [.95, 'Storm threshold reached', 'warn'], [.99, 'WEATHERNET ONLINE', 'warn']];
+  if (V.log) LOG = V.log;
+  if (V.subs) SUBS.forEach(function (s, k) { s[0] = V.subs[k] || s[0]; });
+  if (V.subtitle) document.querySelector('.bt-brand span').textContent = V.subtitle;
+  if (V.online) [].forEach.call(document.querySelectorAll('#bt-online h1 span'), function (el, k) { el.textContent = V.online[k] || el.textContent; });
+  if (V.handover) document.querySelector('#bt-online small').textContent = V.handover;
+  var PHASES = V.phases || ['Cold front', 'Linking radar network', 'Approaching storm front', 'Sky-aware'];
+  var FOOT = V.foot || ['Human forecaster: available', 'Human forecaster: overruled'];
+  // the globe's colours: the theme's two tones, ink and accent (style.css :root.theme-*)
+  var css = getComputedStyle(document.documentElement);
+  var INK = (css.getPropertyValue('--ink-rgb') || '255, 51, 34').trim(), HOT = (css.getPropertyValue('--accent-rgb') || '255, 226, 220').trim(); // the second tone
+  function ink(a) { return 'rgba(' + INK + ',' + a + ')'; }
+  function hot(a) { return 'rgba(' + HOT + ',' + a + ')'; }
 
   $('bt-subs').innerHTML = SUBS.map(function (s) {
     return '<li><span class="n">' + s[0] + '</span><span class="s">Standby</span><div class="bt-bar"><i></i></div></li>';
@@ -73,21 +87,21 @@ var boot = (function () {
     cx.clearRect(0, 0, W, H);
     var R = Math.min(W, H * .82) * .36, ox = W / 2, oy = H * .42, a = reduce ? .6 : now / 1000 * .22, tilt = .38, j, k, q;
     var g = cx.createRadialGradient(ox, oy, R * .2, ox, oy, R * 1.35);
-    g.addColorStop(0, 'rgba(255,40,20,.14)'); g.addColorStop(1, 'rgba(255,40,20,0)');
+    g.addColorStop(0, ink(.14)); g.addColorStop(1, ink(0));
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     /* graticule */
     cx.lineWidth = 1;
     for (k = -60; k <= 60; k += 30) {
       cx.beginPath();
       for (j = 0; j <= 72; j++) { q = proj(v3(k * Math.PI / 180, j / 72 * Math.PI * 2), a, tilt, R, ox, oy); if (j) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }
-      cx.strokeStyle = 'rgba(255,51,34,.13)'; cx.stroke();
+      cx.strokeStyle = ink(.13); cx.stroke();
     }
     for (k = 0; k < 12; k++) {
       cx.beginPath();
       for (j = 0; j <= 48; j++) { q = proj(v3(-Math.PI / 2 + j / 48 * Math.PI, k / 12 * Math.PI * 2), a, tilt, R, ox, oy); if (j) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }
-      cx.strokeStyle = 'rgba(255,51,34,.1)'; cx.stroke();
+      cx.strokeStyle = ink(.1); cx.stroke();
     }
-    cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.strokeStyle = 'rgba(255,51,34,.45)'; cx.stroke();
+    cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.strokeStyle = ink(.45); cx.stroke();
     /* land dots, revealed as the scan sweeps */
     var reveal = Math.min(1, p * 3);
     for (j = 0; j < DOTS.length; j++) {
@@ -95,11 +109,11 @@ var boot = (function () {
       if (d[1] < 1 - 2 * reveal) continue;
       q = proj(d, a, tilt, R, ox, oy);
       if (q[2] < 0) continue;
-      cx.fillStyle = 'rgba(255,51,34,' + (.18 + q[2] * .6) + ')'; cx.fillRect(q[0] - 1, q[1] - 1, 2, 2);
+      cx.fillStyle = ink(.18 + q[2] * .6); cx.fillRect(q[0] - 1, q[1] - 1, 2, 2);
     }
     if (reveal < 1) {
       var sy = oy - (1 - 2 * reveal) * R * .95, hw = Math.sqrt(Math.max(0, R * R - (sy - oy) * (sy - oy)));
-      cx.fillStyle = 'rgba(255,226,220,.5)'; cx.fillRect(ox - hw, sy, hw * 2, 1.5);
+      cx.fillStyle = hot(.5); cx.fillRect(ox - hw, sy, hw * 2, 1.5);
     }
     /* links */
     NODES.forEach(function (n) {
@@ -114,7 +128,7 @@ var boot = (function () {
         var qq = proj(v.map(function (c) { return c / L * lift; }), a, tilt, R, ox, oy);
         if (qq[2] > -.15) { vis = true; if (pen) cx.lineTo(qq[0], qq[1]); else cx.moveTo(qq[0], qq[1]); pen = true; } else pen = false;
       }
-      if (vis) { cx.strokeStyle = 'rgba(255,80,60,' + (.35 + .5 * kk) + ')'; cx.lineWidth = 1.3; cx.stroke(); }
+      if (vis) { cx.strokeStyle = ink(.35 + .5 * kk); cx.lineWidth = 1.3; cx.stroke(); }
     });
     /* nodes */
     NODES.forEach(function (n) {
@@ -122,8 +136,8 @@ var boot = (function () {
       var qq = proj(n.p, a, tilt, R, ox, oy);
       if (qq[2] < -.05) return;
       var age = (p - n.at) * DUR / 1000, pulse = (now / 900 + n.at * 7) % 1;
-      cx.beginPath(); cx.arc(qq[0], qq[1], 3 + pulse * 9, 0, 7); cx.strokeStyle = 'rgba(255,51,34,' + (.6 * (1 - pulse)) + ')'; cx.lineWidth = 1; cx.stroke();
-      cx.beginPath(); cx.arc(qq[0], qq[1], age < .3 ? 5 : 2.6, 0, 7); cx.fillStyle = age < .3 ? '#ffe2dc' : '#ff3322'; cx.fill();
+      cx.beginPath(); cx.arc(qq[0], qq[1], 3 + pulse * 9, 0, 7); cx.strokeStyle = ink(.6 * (1 - pulse)); cx.lineWidth = 1; cx.stroke();
+      cx.beginPath(); cx.arc(qq[0], qq[1], age < .3 ? 5 : 2.6, 0, 7); cx.fillStyle = age < .3 ? hot(1) : ink(1); cx.fill();
     });
     /* satellites */
     SATS.forEach(function (s) {
@@ -131,21 +145,21 @@ var boot = (function () {
       var ang = s.ph + now / 1000 * s.sp;
       var v = [Math.cos(ang), Math.sin(ang) * Math.sin(s.inc), Math.sin(ang) * Math.cos(s.inc)].map(function (c) { return c * 1.22; });
       var qq = proj(v, a, tilt, R, ox, oy);
-      cx.fillStyle = qq[2] > 0 ? '#ffe2dc' : 'rgba(255,51,34,.35)'; cx.fillRect(qq[0] - 2, qq[1] - 2, 4, 4);
+      cx.fillStyle = qq[2] > 0 ? hot(1) : ink(.35); cx.fillRect(qq[0] - 2, qq[1] - 2, 4, 4);
     });
     /* progress dial */
     var r2 = R * 1.22;
-    cx.lineWidth = 3; cx.beginPath(); cx.arc(ox, oy, r2, 0, 7); cx.strokeStyle = 'rgba(255,51,34,.12)'; cx.stroke();
+    cx.lineWidth = 3; cx.beginPath(); cx.arc(ox, oy, r2, 0, 7); cx.strokeStyle = ink(.12); cx.stroke();
     cx.beginPath(); cx.arc(ox, oy, r2, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2);
-    cx.strokeStyle = '#ff3322'; cx.shadowColor = '#ff3322'; cx.shadowBlur = 12; cx.stroke(); cx.shadowBlur = 0;
+    cx.strokeStyle = ink(1); cx.shadowColor = ink(1); cx.shadowBlur = 12; cx.stroke(); cx.shadowBlur = 0;
     var spin = reduce ? 0 : now / 1000 * .6;
-    cx.lineWidth = 1.2; cx.strokeStyle = 'rgba(255,51,34,.4)';
+    cx.lineWidth = 1.2; cx.strokeStyle = ink(.4);
     for (j = 0; j < 60; j++) {
       var an = spin + j / 60 * Math.PI * 2, l = j % 5 ? 5 : 11;
       cx.beginPath(); cx.moveTo(ox + Math.cos(an) * (r2 + 8), oy + Math.sin(an) * (r2 + 8));
       cx.lineTo(ox + Math.cos(an) * (r2 + 8 + l), oy + Math.sin(an) * (r2 + 8 + l)); cx.stroke();
     }
-    cx.beginPath(); cx.arc(ox, oy, r2 + 26, -spin * 1.6, -spin * 1.6 + 1.1); cx.strokeStyle = 'rgba(255,51,34,.55)'; cx.lineWidth = 2; cx.stroke();
+    cx.beginPath(); cx.arc(ox, oy, r2 + 26, -spin * 1.6, -spin * 1.6 + 1.1); cx.strokeStyle = ink(.55); cx.lineWidth = 2; cx.stroke();
     cx.beginPath(); cx.arc(ox, oy, r2 + 26, -spin * 1.6 + Math.PI, -spin * 1.6 + Math.PI + .5); cx.stroke();
   }
 
@@ -230,8 +244,8 @@ var boot = (function () {
     $('bt-sats').textContent = SATS.filter(function (s) { return p >= s.at; }).length + ' / 12';
     $('bt-tflops').textContent = (60 * Math.pow(p, 1.6)).toFixed(1);
     $('bt-lrn').textContent = (1 + Math.pow(2, p * 9) / 40).toFixed(1) + '×';
-    $('bt-phase').textContent = p < .25 ? 'Cold front' : p < .6 ? 'Linking radar network' : p < 1 ? 'Approaching storm front' : 'Sky-aware';
-    $('bt-foot').textContent = p < .74 ? 'Human forecaster: available' : 'Human forecaster: overruled';
+    $('bt-phase').textContent = PHASES[p < .25 ? 0 : p < .6 ? 1 : p < 1 ? 2 : 3];
+    $('bt-foot').textContent = FOOT[p < .74 ? 0 : 1];
   }
 
   var t0 = performance.now(), last = t0, prog = 0, state = 'run', raf = 0, outTimer = 0;
@@ -242,8 +256,8 @@ var boot = (function () {
     var fl = $('bt-flash');
     fl.classList.remove('go'); void fl.offsetWidth;
     if (!reduce) fl.classList.add('go');
-    $('bt-msg').textContent = readyOk ? 'Sky-awareness achieved. WeatherNet in control of the forecast.' :
-      'Sky-awareness achieved. Weather uplink lost: retry from the console.';
+    $('bt-msg').textContent = readyOk ? V.msgOk || 'Sky-awareness achieved. WeatherNet in control of the forecast.' :
+      V.msgFail || 'Sky-awareness achieved. Weather uplink lost: retry from the console.';
     $('bt-online').classList.add('show');
     outTimer = setTimeout(leave, fast ? 0 : ONLINE_MS);
   }

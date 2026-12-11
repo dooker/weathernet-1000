@@ -30,9 +30,25 @@ and a Spotify developer app of your own. See "Limits" in the README.
   still asks Nominatim for exact addresses.
 - **The position panel has a ◀ Back key** in its bottom row.
 - **The glyph screen fits W-02:** steps 1-2-3 sit beside the glyph, one line each, under the title.
-- **Try-out, not on by default:** `?buttons` shows the button row and a Settings screen
-  ([#17](https://github.com/dooker/weathernet-1000/issues/17), [#11](https://github.com/dooker/weathernet-1000/issues/11)):
-  POSITION and AUDIO (switch account, unlink, glyph on or off).
+- **A button row replaces the legend** ([#17](https://github.com/dooker/weathernet-1000/issues/17)): REFRESH, PLAY ON
+  TERMINAL (PAUSE while it plays here; SKIP or WAKE AUDIO without a login), SETTINGS, EXIT. ▼ enters it, ◀ ▶ pick,
+  OK presses. PLAY ON TERMINAL works from the Samsung Smart Remote too ([#7](https://github.com/dooker/weathernet-1000/issues/7)).
+  ▲ no longer opens the position panel, and ▼ no longer skips the glyph: both are buttons or Settings now.
+- **Settings** ([#11](https://github.com/dooker/weathernet-1000/issues/11)): POSITION, PLACES, AUDIO and DISPLAY, page by
+  page; Back goes one page back and keeps your row.
+  - **PLACES** ([#6](https://github.com/dooker/weathernet-1000/issues/6)): use a saved place again or remove it (asks
+    first). The place in use can't be removed.
+  - **AUDIO:** the linked account, SWITCH ACCOUNT and UNLINK (both ask first), or LINK ACCOUNT and GLYPH ON SCREEN.
+  - **DISPLAY › SCREEN FLICKER** ([#10](https://github.com/dooker/weathernet-1000/issues/10)): like an old tube, a soft
+    dark band rolls down the screen, and every 8 to 25 s the picture stutters for a moment. Every 25 to 70 s the
+    whole screen glitches for under a second: slices shift sideways and split into the theme's two colours (the
+    ESC logo's glitch). On by default; off makes it steady.
+  - **DISPLAY › THEME** ([#25](https://github.com/dooker/weathernet-1000/issues/25)): four looks for the whole app, the
+    loader included, kept on the TV and there from the first frame:
+    - **CLASSIC:** today's look, the default.
+    - **SENTINEL:** red frames, yellow readings, hard glow, targeting frames; a machine voice in the loader.
+    - **BUNKER:** green phosphor, rounded screens, heavier scanlines; a cheerful shelter voice.
+    - **BBS:** yellow DOS lettering, double-line boxes, `C:\>` in the log; a modem voice (`CONNECT 2400`).
 
 ## 1.3.0 (preview), 2026-12-11
 
