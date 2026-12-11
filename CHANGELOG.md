@@ -7,6 +7,14 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
+## Next version, not released yet
+
+- **Spotify login on the TV with a QR code** (#8): any household links its own account from a phone; nothing
+  personal is built into the app any more. The first time, the phone page shows how to make the free Spotify
+  app it needs (Spotify allows 5 accounts per app); after that the TV passes its Client ID along, so others
+  only log in. ▼ skips the prompt. A login Spotify stops accepting brings the QR code back.
+  `spotify_auth.py` is gone. TVs on 1.2.0 ask for one scan after updating.
+
 ## 1.2.0 (preview), 2026-12-11
 
 Small fixes after the first public version ([milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1)).
