@@ -22,6 +22,7 @@ A Settings screen ([#11](https://github.com/dooker/weathernet-1000/issues/11)) l
 
 ## Build order
 
+0. **First: Spotify stops on the TV and the weather stops syncing** (#19). Waiting for the recorder to catch it.
 1. **[Milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1): small fixes and polish.**
    Long place names (#1), one song title size (#2), "Locating..." (#3), ◀ ▶ for the 7-day card only (#4),
    the place search's offline state (#5).
@@ -29,7 +30,7 @@ A Settings screen ([#11](https://github.com/dooker/weathernet-1000/issues/11)) l
    personal data in the app package.
 3. **Settings screen** (#11), with saved places (#6) and flicker (#10).
 4. **Pages of panels** (#12) and the channel key (#13), then touch (#14).
-5. Any time: buttons in the bottom legend (#17, idea; also solves #7 and helps #14), "Play on TV" from the Smart Remote (#7), more typed text (#15), live changes on the TV (#16).
+5. Any time: buttons in the bottom legend (#17, idea; also solves #7 and helps #14), "Play on TV" from the Smart Remote (#7), more typed text (#15), live changes on the TV (#16), animated weather icons (#18, idea).
 
 ## Working with issues
 
