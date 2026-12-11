@@ -75,6 +75,7 @@ No order: each stands on its own.
 - [ ] [#31](https://github.com/dooker/weathernet-1000/issues/31) Sidebar badge above the yellow border, full sidebar width
 - [ ] [#32](https://github.com/dooker/weathernet-1000/issues/32) W-02: source, operator, archive as label rows, narrower wave, Spotify volume in the header (before #15: it reshapes the artist line)
 - [ ] [#15](https://github.com/dooker/weathernet-1000/issues/15) Type in the artist line and the place name too (after #32: the OPERATOR row)
+- [ ] [#33](https://github.com/dooker/weathernet-1000/issues/33) A shorter switch-off: the CRT closing animation in about 1 second
 
 ### Dev tools
 
