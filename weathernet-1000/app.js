@@ -792,6 +792,20 @@ document.addEventListener('keydown', function (e) {
   }
 });
 
+/* ---------- app version in the sidebar's grille (#24) ---------- */
+// The version comes from the loader's footer (index.html bt-ver), which deploy.sh checks against config.xml.
+// Shown in the place name's font, dimmed, over the grille's dots.
+function versionLabel() {
+  var g = document.querySelector('.grille'), v = $('bt-ver');
+  var ver = v ? v.textContent.trim() : '';
+  if (!g || !ver) return;
+  var el = document.createElement('span');
+  el.className = 'ver';
+  el.textContent = 'V' + ver;
+  g.appendChild(el);
+}
+versionLabel();
+
 log('WEATHERNET ONLINE');
 if (!DEMO && speaker.wantPlay) log('TAKING SPOTIFY SOUND TO THIS TV');
 setInterval(tick, 10000);
