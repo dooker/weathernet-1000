@@ -13,7 +13,7 @@ the app asks the viewer for it on the TV and remembers the answer in the TV's ap
 | Location | The loader estimates it from the internet address and marks it [APPROX]; if that fails, the position popup asks (built) | Yes: the weather needs it |
 | Spotify login | The music panel shows "Link Spotify" with a QR code ([#8](https://github.com/dooker/weathernet-1000/issues/8)) | No: weather works without it. "Skip" hides the prompt until it's opened from Settings |
 | Spotify login expired or revoked | The same QR prompt, saying "Login expired" | No |
-| Settings (flicker, saved places, profiles) | Sensible defaults | No |
+| Settings (flicker, saved places, profiles, theme) | Sensible defaults; the theme is Skynet red | No |
 
 Every prompt needs a working state for: waiting for the viewer, in progress, failed (with retry), skipped,
 and stored data from an older app version.
@@ -48,9 +48,12 @@ Removes the built-in login, the last personal data in the app package.
 
 ### 3. Settings screen
 
+Themes (#25) restyle everything, so anything built before them (#17, #18, #24) uses the CSS colour variables, not fixed reds.
+
 - [ ] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen
 - [ ] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings)
 - [ ] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings
+- [ ] [#25](https://github.com/dooker/weathernet-1000/issues/25) Themes: Skynet red, Fallout green, 90s terminal yellow, saved on the TV (needs #11; idea)
 
 ### 4. Navigation and more views
 
