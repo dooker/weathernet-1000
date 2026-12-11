@@ -43,7 +43,7 @@ Removes the built-in login, the last personal data in the app package.
 
 Themes (#25) restyle everything, so anything built before them (#17, #18, #24) uses the CSS colour variables, not fixed reds.
 
-- [ ] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen
+- [ ] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen (try-out behind `?buttons`: POSITION, AUDIO)
 - [ ] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings)
 - [ ] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings
 - [ ] [#25](https://github.com/dooker/weathernet-1000/issues/25) Themes: Skynet red, Fallout green, 90s terminal yellow, saved on the TV (needs #11; idea)
@@ -52,7 +52,7 @@ Themes (#25) restyle everything, so anything built before them (#17, #18, #24) u
 
 Buttons first: they decide how every action is reached, so pages and touch build on them.
 
-- [ ] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (idea)
+- [ ] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (try-out behind `?buttons`)
 - [ ] [#7](https://github.com/dooker/weathernet-1000/issues/7) "Play on TV" from the Samsung Smart Remote (solved by #17)
 - [ ] [#12](https://github.com/dooker/weathernet-1000/issues/12) Pages of panels: room for more views
 - [ ] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views (may become a button in #17)
@@ -69,7 +69,7 @@ the buttons (#17), so a mouse can press everything.
 
 No order: each stands on its own.
 
-- [ ] [#18](https://github.com/dooker/weathernet-1000/issues/18) Animated dot-matrix weather icons, 90s style (idea)
+- [x] [#18](https://github.com/dooker/weathernet-1000/issues/18) Animated dot-matrix weather icons, 90s style (next version; check on the TV)
 - [x] [#24](https://github.com/dooker/weathernet-1000/issues/24) The app version in the sidebar's dotted area (in 1.2.0)
 - [x] [#29](https://github.com/dooker/weathernet-1000/issues/29) The app version after the title on the loading screen: WEATHERNET 1000 [V1.2.0] (next version)
 - [x] [#31](https://github.com/dooker/weathernet-1000/issues/31) Sidebar badge above the yellow border, full sidebar width (next version)

@@ -22,6 +22,17 @@ and a Spotify developer app of your own. See "Limits" in the README.
   bordered box starts below it with the 7-day outlook.
 - **The loader shows the version after the title** ([#29](https://github.com/dooker/weathernet-1000/issues/29)): `WEATHERNET 1000 [V1.3.0]`.
 - **A shorter switch-off** ([#33](https://github.com/dooker/weathernet-1000/issues/33)): the CRT closing animation takes 1 second instead of 2.
+- **Animated weather icons** ([#18](https://github.com/dooker/weathernet-1000/issues/18)): the dot-matrix icons in W-01 and
+  the 7-day card swap between two frames, like a 90s LCD: the rain falls, the sun's rays pulse, the storm flashes twice.
+  Still when the viewer asks for less motion.
+- **The position search suggests districts and streets while typing:** `VANTAANPOR` already finds Vantaanportti
+  (Photon, an OpenStreetMap search made for search-as-you-type). Addresses show once a number is typed; the Search key
+  still asks Nominatim for exact addresses.
+- **The position panel has a ◀ Back key** in its bottom row.
+- **The glyph screen fits W-02:** steps 1-2-3 sit beside the glyph, one line each, under the title.
+- **Try-out, not on by default:** `?buttons` shows the button row and a Settings screen
+  ([#17](https://github.com/dooker/weathernet-1000/issues/17), [#11](https://github.com/dooker/weathernet-1000/issues/11)):
+  POSITION and AUDIO (switch account, unlink, glyph on or off).
 
 ## 1.3.0 (preview), 2026-12-11
 
