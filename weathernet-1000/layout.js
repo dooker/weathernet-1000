@@ -49,6 +49,7 @@ var layout = (function () {
       body:
         '<div id="track" class="track">—</div>' +
         '<svg id="wave" class="wave" viewBox="0 0 1300 180" preserveAspectRatio="none"></svg>' +
+        '<div id="link-steps" class="link-steps"></div><div id="link-qr" class="link-qr"></div>' + // the QR link (#8)
         '<div class="music-foot"><div id="track-meta" class="track-meta"></div><div id="track-time" class="track-time"></div></div>'
     }
   };

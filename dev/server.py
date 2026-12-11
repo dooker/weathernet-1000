@@ -89,6 +89,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_bytes(open(CLIENT, "rb").read(), "text/javascript; charset=utf-8")
         if path == "/__dev/events":
             return self.events()
+        if path == "/login.html":  # the phone page of the Spotify link (docs/login.html, GitHub Pages in production)
+            return self.send_bytes(open(os.path.join(ROOT, "docs", "login.html"), "rb").read(), "text/html; charset=utf-8")
         if path == "/favicon.ico":  # the app's own icon in the browser tab
             return self.send_bytes(open(os.path.join(APP, "icon.png"), "rb").read(), "image/png")
         fs = self.translate_path(path)
