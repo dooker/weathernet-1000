@@ -7,7 +7,7 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
-## 1.2.0 (preview), not released yet
+## 1.2.0 (preview), 2026-12-11
 
 Small fixes after the first public version ([milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1)).
 

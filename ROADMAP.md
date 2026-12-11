@@ -25,19 +25,12 @@ A Settings screen ([#11](https://github.com/dooker/weathernet-1000/issues/11)) l
 Every open issue is in this list, in the order to build it. Closed ones stay under their release until it
 ships. A new issue goes where it fits (see [Working with issues](#working-with-issues)).
 
-### 1. [Milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1): small fixes and polish
+### 1. Still open from 1.2.0
 
-Merged in #23 and #27, on the TV since 2026-12-11. Left: check #22 when the TV blocks sound, then tag `v1.2.0`.
+1.2.0 was released on 2026-12-11 (see [CHANGELOG.md](CHANGELOG.md)). These two wait for the TV:
 
-- [x] [#1](https://github.com/dooker/weathernet-1000/issues/1) Long place names fit the position popup
-- [x] [#2](https://github.com/dooker/weathernet-1000/issues/2) One size for every song title
-- [x] [#3](https://github.com/dooker/weathernet-1000/issues/3) "Locating..." with animated dots
-- [x] [#4](https://github.com/dooker/weathernet-1000/issues/4) ◀ ▶ moves only the 7-day card
-- [x] [#5](https://github.com/dooker/weathernet-1000/issues/5) The place search's offline state
-- [x] [#20](https://github.com/dooker/weathernet-1000/issues/20) The weather retries sooner after a failed sync
-- [x] [#21](https://github.com/dooker/weathernet-1000/issues/21) The TV speaker resumes after it reconnects (checked on the TV)
-- [ ] [#22](https://github.com/dooker/weathernet-1000/issues/22) OK starts the sound when the TV blocks it (built, needs the TV check)
-- [ ] [#19](https://github.com/dooker/weathernet-1000/issues/19) Spotify stops on the TV after a while (open until the recorder on the TV shows the cause; #20 to #22 are its sure fixes)
+- [ ] [#22](https://github.com/dooker/weathernet-1000/issues/22) OK starts the sound when the TV blocks it (built, needs the TV check once the TV blocks sound)
+- [ ] [#19](https://github.com/dooker/weathernet-1000/issues/19) Spotify stops on the TV after a while (watching 1.2.0 on the TV; #20 to #22 are its sure fixes)
 
 ### 2. Spotify login on the TV
 
