@@ -42,37 +42,67 @@ var CODES = {
 function describe(code) { return CODES[code] || ['Unknown', 'cloudy']; }
 
 /* ---------- dot-matrix icons (13 x 11 grid) ---------- */
+// Each kind is a list of frames, swapped in place like 90s LCD and teletext weather (#18): no smooth
+// motion, about 2 frames a second. The first frame is the still picture (less motion asked).
 var CLOUD_TOP = ['....xxx......', '..xxxxxx.....', '.xxxxxxxxx...', 'xxxxxxxxxxxx.', 'xxxxxxxxxxxxx', '.xxxxxxxxxxx.'];
+var DOTS = '.............';
 var GRIDS = {
-  clear: ['......x......', '..x...x...x..', '...x.....x...', '.....xxx.....', '....xxxxx....', 'xx.xxxxxxx.xx',
-          '....xxxxx....', '.....xxx.....', '...x.....x...', '..x...x...x..', '......x......'],
-  moon: ['....xxxx.....', '..xxxx.......', '.xxxx........', '.xxx.........', 'xxxx.........', 'xxxx.........',
-         'xxxx.........', '.xxxx......x.', '.xxxxx...xx..', '..xxxxxxxx...', '....xxxx.....'],
-  partly: ['.x..x........', '..xxx........', 'xxxxxx.......', '..xxx.xxx....', '.x..xxxxxx...', '...xxxxxxxxx.',
-           '..xxxxxxxxxxx', '..xxxxxxxxxxx', '...xxxxxxxxx.', '.............', '.............'],
-  cloudy: ['.............', '.............', '.....xxx.....', '...xxxxxx....', '..xxxxxxxxx..', '.xxxxxxxxxxx.',
-           'xxxxxxxxxxxxx', 'xxxxxxxxxxxxx', '.xxxxxxxxxxx.', '.............', '.............'],
-  fog: ['.............', '.xxxxxxxxxxx.', '.............', 'xxxxxxxxxxxxx', '.............', '..xxxxxxxxx..',
-        '.............', 'xxxxxxxxxxxxx', '.............', '.xxxxxxxxxxx.', '.............'],
-  drizzle: CLOUD_TOP.concat(['.............', '...x.....x...', '.............', '......x......', '.............']),
-  rain: CLOUD_TOP.concat(['.............', '..x...x...x..', '.x...x...x...', '.............', '...x...x...x.']),
-  snow: CLOUD_TOP.concat(['.............', '.x..x..x..x..', '.............', '...x..x..x..x', '.............']),
-  storm: CLOUD_TOP.concat(['......xx.....', '.....xx......', '....xxxx.....', '......xx.....', '.....xx......'])
+  clear: [ // the rays: long, then short
+    ['......x......', '..x...x...x..', '...x.....x...', '.....xxx.....', '....xxxxx....', 'xx.xxxxxxx.xx',
+     '....xxxxx....', '.....xxx.....', '...x.....x...', '..x...x...x..', '......x......'],
+    [DOTS, '......x......', '...x.....x...', '.....xxx.....', '....xxxxx....', '.x.xxxxxxx.x.',
+     '....xxxxx....', '.....xxx.....', '...x.....x...', '......x......', DOTS]],
+  moon: [ // the stars blink in turns
+    ['....xxxx.....', '..xxxx.......', '.xxxx........', '.xxx.........', 'xxxx.........', 'xxxx.........',
+     'xxxx.........', '.xxxx......x.', '.xxxxx...xx..', '..xxxxxxxx...', '....xxxx.....'],
+    ['....xxxx.....', '..xxxx.......', '.xxxx.....x..', '.xxx.........', 'xxxx.........', 'xxxx.........',
+     'xxxx.........', '.xxxx........', '.xxxxx...xx..', '..xxxxxxxx...', '....xxxx.....']],
+  partly: [ // the sun's rays, long and short; the cloud stays
+    ['.x..x........', '..xxx........', 'xxxxxx.......', '..xxx.xxx....', '.x..xxxxxx...', '...xxxxxxxxx.',
+     '..xxxxxxxxxxx', '..xxxxxxxxxxx', '...xxxxxxxxx.', DOTS, DOTS],
+    ['....x........', '..xxx........', '.xxxxx.......', '..xxx.xxx....', '....xxxxxx...', '...xxxxxxxxx.',
+     '..xxxxxxxxxxx', '..xxxxxxxxxxx', '...xxxxxxxxx.', DOTS, DOTS]],
+  cloudy: [ // the top of the cloud drifts one dot and back
+    [DOTS, DOTS, '.....xxx.....', '...xxxxxx....', '..xxxxxxxxx..', '.xxxxxxxxxxx.',
+     'xxxxxxxxxxxxx', 'xxxxxxxxxxxxx', '.xxxxxxxxxxx.', DOTS, DOTS],
+    [DOTS, DOTS, '......xxx....', '....xxxxxx...', '..xxxxxxxxxx.', '.xxxxxxxxxxx.',
+     'xxxxxxxxxxxxx', 'xxxxxxxxxxxxx', '.xxxxxxxxxxx.', DOTS, DOTS]],
+  fog: [ // the lines shift one dot, every other one the other way
+    [DOTS, '.xxxxxxxxxxx.', DOTS, 'xxxxxxxxxxxx.', DOTS, '..xxxxxxxxx..', DOTS, '.xxxxxxxxxxxx', DOTS, '.xxxxxxxxxxx.', DOTS],
+    [DOTS, '..xxxxxxxxxxx', DOTS, '.xxxxxxxxxxxx', DOTS, '.xxxxxxxxx...', DOTS, 'xxxxxxxxxxxx.', DOTS, 'xxxxxxxxxxx..', DOTS]],
+  drizzle: [ // the drops fall one row
+    CLOUD_TOP.concat([DOTS, '...x.....x...', DOTS, '......x......', DOTS]),
+    CLOUD_TOP.concat([DOTS, DOTS, '...x.....x...', DOTS, '......x......'])],
+  rain: [
+    CLOUD_TOP.concat([DOTS, '..x...x...x..', '.x...x...x...', DOTS, '...x...x...x.']),
+    CLOUD_TOP.concat(['...x...x...x.', DOTS, '..x...x...x..', '.x...x...x...', DOTS])],
+  snow: [ // the flakes fall one row and drift
+    CLOUD_TOP.concat([DOTS, '.x..x..x..x..', DOTS, '...x..x..x..x', DOTS]),
+    CLOUD_TOP.concat([DOTS, DOTS, '..x..x..x..x.', DOTS, 'x..x..x..x...'])],
+  storm: (function () { // a double flash, then dark
+    var bolt = CLOUD_TOP.concat(['......xx.....', '.....xx......', '....xxxx.....', '......xx.....', '.....xx......']);
+    var dark = CLOUD_TOP.concat([DOTS, DOTS, DOTS, DOTS, DOTS]);
+    return [bolt, dark, bolt, dark, dark, dark];
+  })()
 };
-function icon(code, isDay, dimDots) {
+var FRAME_MS = { storm: 200 }; // the others: 600 ms a frame
+// moving: swap the frames (W-01 and the 7-day card); otherwise the first frame only. style.css has @keyframes icon-2 and icon-6.
+function icon(code, isDay, dimDots, moving) {
   var kind = describe(code)[1];
   if (kind === 'clear' && !isDay) kind = 'moon';
-  var g = GRIDS[kind] || GRIDS.cloudy, out = '';
-  for (var r = 0; r < g.length; r++) {
-    for (var c = 0; c < g[r].length; c++) {
-      var on = g[r][c] === 'x';
-      if (!on && !dimDots) continue;
-      out += '<circle cx="' + (c + 0.5) + '" cy="' + (r + 0.5) + '" r="0.36" fill="' +
-        (on ? '#ff3322' : 'rgba(255,51,34,.16)') + '"/>';
-    }
-  }
+  var frames = GRIDS[kind] || GRIDS.cloudy, out = '';
+  if (!moving) frames = frames.slice(0, 1);
+  if (dimDots) for (var r = 0; r < 11; r++) for (var c = 0; c < 13; c++) out += dot(r, c, 'rgba(255,51,34,.16)');
+  var n = frames.length, ms = FRAME_MS[kind] || 600;
+  frames.forEach(function (g, k) {
+    var lit = '';
+    for (var r = 0; r < g.length; r++) for (var c = 0; c < g[r].length; c++) if (g[r][c] === 'x') lit += dot(r, c, '#ff3322');
+    out += n === 1 ? lit : '<g class="icon-frame" style="animation: icon-' + n + ' ' + n * ms + 'ms step-end ' + (-((n - k) % n) * ms) +
+      'ms infinite">' + lit + '</g>';
+  });
   return '<svg viewBox="0 0 13 11" xmlns="http://www.w3.org/2000/svg">' + out + '</svg>';
 }
+function dot(r, c, fill) { return '<circle cx="' + (c + 0.5) + '" cy="' + (r + 0.5) + '" r="0.36" fill="' + fill + '"/>'; }
 
 /* ---------- data ---------- */
 function getJSON(url, timeoutMs) {
@@ -237,7 +267,7 @@ function render() {
 
   var code = i === 0 ? cur.weather_code : dl.weather_code[i];
   var isDay = i === 0 ? cur.is_day === 1 : true;
-  $('hero-icon').innerHTML = icon(code, isDay, true);
+  $('hero-icon').innerHTML = icon(code, isDay, true, true); // moves (#18), like the 7-day card's
   var temp = i === 0 ? cur.temperature_2m : dl.temperature_2m_max[i];
   $('hero-temp').innerHTML = t(temp) + '<span class="unit">°C</span>';
 
@@ -325,7 +355,7 @@ function renderCarousel(animate) {
   var card = $('car-card');
   var pr = dl.precipitation_probability_max[i];
   card.innerHTML = '<div class="car-day">' + (i === 0 ? 'TODAY' : dayLabel(dl.time[i])) + '</div>' +
-    '<div class="car-icon">' + icon(dl.weather_code[i], true, true) + '</div>' +
+    '<div class="car-icon">' + icon(dl.weather_code[i], true, true, true) + '</div>' +
     '<div class="car-range">' + t(dl.temperature_2m_max[i]) + '° <span class="lo">/ ' + t(dl.temperature_2m_min[i]) + '°</span></div>' +
     '<div class="car-cond">' + describe(dl.weather_code[i])[0] + (pr != null ? ' · ' + pr + '%' : '') + '</div>';
   if (animate) { card.classList.remove('anim'); void card.offsetWidth; card.classList.add('anim'); }

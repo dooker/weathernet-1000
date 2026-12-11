@@ -141,6 +141,13 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 .now { display: flex; align-items: center; gap: 46px; margin-top: 20px; height: 160px; }
 .hero-icon { width: 200px; height: 155px; flex: none; border: 2px solid var(--line); background: rgba(255, 51, 34, .07); box-shadow: 0 0 22px rgba(255, 40, 20, .25), inset 0 0 30px rgba(255, 40, 20, .12); padding: 18px 22px; }
 .hero-icon svg { width: 100%; height: 100%; filter: drop-shadow(0 0 4px rgba(255, 51, 34, .8)); }
+/* the icon's frames swap in place (app.js icon, #18): each shows for its share of the cycle, then hides */
+@keyframes icon-2 { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes icon-6 { 0% { opacity: 1; } 16.667% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .icon-frame { animation: none !important; opacity: 0; }
+  .icon-frame:first-of-type { opacity: 1; }
+}
 .hero-temp { font-size: 150px; line-height: 1; color: var(--lit); letter-spacing: 14px; text-shadow: var(--lit-glow-strong); white-space: nowrap; flex: 1; }
 .hero-temp .unit { font-size: 104px; margin-left: 18px; }
 .clockbox { text-align: right; flex: none; }
@@ -202,13 +209,15 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 /* W-02 without a Spotify login: QR code on the right, steps on the left (app.js renderLink, #8) */
 .link-steps, .link-qr { display: none; }
 .view-tv.linking .track-meta { font-size: 24px; letter-spacing: 4px; }
-.view-tv.linking .wave { display: none; }
-.view-tv.linking .track, .view-tv.linking .music-foot { margin-right: 420px; }
-.view-tv.linking .link-steps { display: block; height: 200px; margin-top: 20px; font-size: 26px; letter-spacing: 3px; line-height: 1.75; color: var(--lit2); text-shadow: var(--lit-glow); }
+.view-tv.linking .wave, .view-tv.linking .music-mid { display: none; } /* the steps take the wave's place, beside the glyph */
+.view-tv.linking .track, .view-tv.linking .music-foot { margin-right: 400px; }
+.view-tv.linking .link-steps { margin-right: 350px; white-space: nowrap; } /* one line per step, up to the glyph's edge */
+.btn-mode .link-steps .skip { display: none; } /* the button row has SKIP AUDIO; ▼ goes to the row there */
+.view-tv.linking .link-steps { display: block; margin-top: 24px; margin-bottom: 16px; font-size: 26px; letter-spacing: 3px; line-height: 1.75; color: var(--lit2); text-shadow: var(--lit-glow); }
 .link-steps b { display: inline-block; width: 44px; color: var(--ink); text-shadow: var(--glow); font-weight: normal; }
 .link-steps .skip { margin-top: 8px; font-size: 20px; letter-spacing: 4px; color: var(--label); text-shadow: none; }
 .view-tv.linking .link-qr {
-  display: block; position: absolute; right: 52px; top: 100px; width: 360px; height: 360px; padding: 10px;
+  display: block; position: absolute; right: 52px; top: 100px; width: 300px; height: 300px; padding: 10px;
   border: 2px solid var(--lit); box-shadow: 0 0 16px rgba(255, 226, 163, .25);
 }
 .link-qr svg { display: block; width: 100%; height: 100%; }
@@ -294,6 +303,41 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 .pl-list .ar { flex: 1 1 0; min-width: 0; font-size: 18px; letter-spacing: 3px; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-list .ps { flex: none; margin-left: auto; font-size: 18px; letter-spacing: 3px; color: var(--label); white-space: nowrap; }
 .pl-keys { position: absolute; left: 40px; right: 40px; bottom: 30px; font-size: 16px; letter-spacing: 4px; color: var(--label); opacity: .75; }
+
+/* Example: the legend as a row of buttons (#17, buttons.js, ?buttons), always on screen. W-02 ends 48 px higher;
+   the row sits below it, its bottom in line with the full-height sidebar. Normal: a dark red block, thin outline.
+   Focused: a solid lit block with dark text. Pressed: dips 2 px and flashes brighter for 150 ms. */
+.btn-row { position: absolute; left: 480px; right: 36px; bottom: 36px; height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 30px; z-index: 6; }
+.btn-hint { font-size: 14px; letter-spacing: 4px; color: var(--label); opacity: .7; padding-left: 40px; white-space: nowrap; }
+.btn-list { display: flex; gap: 10px; }
+.btn {
+  height: 36px; padding: 0 8px 0 11px; border: 1px solid var(--dim); background: rgba(255, 51, 34, .1);
+  font: inherit; font-size: 14px; letter-spacing: 2px; color: var(--mid); white-space: nowrap; cursor: pointer;
+}
+.btn-row.active .btn { border-color: var(--mid); background: rgba(255, 51, 34, .16); color: var(--ink); }
+.btn-row .btn.on { background: var(--lit); border-color: var(--lit); color: var(--bg); box-shadow: 0 0 14px rgba(255, 226, 163, .45); text-shadow: none; }
+.btn-row .btn.hit { transform: translateY(2px); background: #fff6e8; border-color: #fff6e8; color: var(--bg); box-shadow: 0 0 26px rgba(255, 226, 163, .9); }
+.btn:focus { outline: none; }
+
+/* Settings (#11, buttons.js): rows on the left, what the focused row does on the right. In the popup's box. */
+.set.away { display: none; } /* the position popup is open on top of it */
+.set-cols { display: flex; gap: 70px; margin-top: 50px; }
+.set-list { width: 980px; flex: none; }
+.set-row { display: flex; align-items: center; gap: 30px; height: 84px; padding: 0 26px; margin-bottom: 12px;
+  border: 2px solid var(--dim); background: rgba(255, 51, 34, .08); cursor: pointer; }
+.set-row .k { flex: none; min-width: 360px; white-space: nowrap; font-size: 30px; letter-spacing: 6px; color: var(--ink); text-shadow: var(--glow); }
+.set-row .v { flex: 1; min-width: 0; font-size: 24px; letter-spacing: 4px; color: var(--lit2); text-shadow: var(--lit-glow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.set-row .go { flex: none; width: 24px; font-size: 22px; color: var(--mid); }
+.set-row.on { background: var(--lit); border-color: var(--lit); box-shadow: 0 0 18px rgba(255, 226, 163, .45); }
+.set-row.on .k, .set-row.on .v, .set-row.on .go { color: var(--bg); text-shadow: none; }
+.set-row.hit { transform: translateY(2px); background: #fff6e8; box-shadow: 0 0 26px rgba(255, 226, 163, .9); }
+.set-row.off .k, .set-row.off .v { opacity: .45; }
+.set-row.info { border-color: transparent; background: none; cursor: default; }
+.set-row.info .k { color: var(--label); text-shadow: none; }
+.set-row.back { margin-top: 30px; }
+.set-info { flex: 1; min-width: 0; padding-top: 18px; font-size: 22px; line-height: 1.7; letter-spacing: 4px; color: var(--label); }
+.set-info .warn { display: block; margin-bottom: 18px; color: var(--ink); text-shadow: var(--glow); font-weight: normal; }
+.set-info .warn + span { color: var(--lit); text-shadow: var(--lit-glow); }
 
 /* CRT switch-off (app.js switchOff). Only transform and opacity change, on
    layers of their own, so the TV scales the finished picture instead of redrawing it every frame. */

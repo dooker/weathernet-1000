@@ -4,13 +4,15 @@
    - open(opts): the position popup, in the console's panel design. Used by the loader when no position
      can be found, and from the console (▲) to set a new place. It draws its own keyboard, so the TV's
      keyboard never opens. Typing suggests matching saved places at once, then towns (Open-Meteo
-     geocoding); the Search key also looks up districts and street addresses (OpenStreetMap Nominatim,
-     which allows no search-as-you-type and at most one request a second). Empty field: saved places. */
+     geocoding) and districts and streets (Photon, an OpenStreetMap search made for search-as-you-type,
+     nearest to the place in use first). The Search key also asks OpenStreetMap Nominatim for exact
+     addresses (no search-as-you-type allowed there, one request a second). Empty field: saved places. */
 'use strict';
 var places = (function () {
   var KEY = 'wn_places', MAX = 8;
   var GEO = 'https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=';
   var OSM = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&layer=address&limit=6&accept-language=en&q=';
+  var PHOTON = 'https://photon.komoot.io/api/?limit=10&lang=en&q=';
   var osmAt = 0;    // time of the last OpenStreetMap request, to keep to one a second
 
   function $(id) { return document.getElementById(id); }
@@ -32,6 +34,28 @@ var places = (function () {
         var area = [a.suburb !== name && a.suburb, town !== name && town, a.country].filter(Boolean).join(', ');
         return { name: name, area: area, lat: +x.lat, lon: +x.lon };
       }).filter(function (r) { return r.name && isFinite(r.lat) && isFinite(r.lon); });
+    });
+  }
+  // Photon: districts, villages and streets while typing. Shops, stops and other points are left out;
+  // a typed number brings street addresses. A street cut into several pieces shows once.
+  var AREA = { city: 1, district: 1, locality: 1, street: 1, county: 1 };
+  function photon(q, near) {
+    var url = PHOTON + encodeURIComponent(q) + (near ? '&lat=' + near.lat.toFixed(3) + '&lon=' + near.lon.toFixed(3) : '');
+    return getJSON(url, 8000).then(function (j) {
+      var seen = {};
+      return ((j && j.features) || []).map(function (f) {
+        var p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
+        var addr = /\d/.test(q) && p.type === 'house' && p.street && p.housenumber;
+        if (!AREA[p.type] && !addr) return null;
+        var name = addr ? p.street + ' ' + p.housenumber : p.name;
+        var area = [p.district || p.locality, p.city || p.county, p.country].filter(function (x, i, a) {
+          return x && x !== name && a.indexOf(x) === i;
+        }).join(', ');
+        var k = (name + '|' + area).toLowerCase();
+        if (seen[k]) return null;
+        seen[k] = 1;
+        return { name: name, area: area, lat: +c[1], lon: +c[0] };
+      }).filter(function (r) { return r && r.name && isFinite(r.lat) && isFinite(r.lon); });
     });
   }
   function label(p) { return p.name + (p.area ? ', ' + p.area : ''); }
@@ -107,7 +131,7 @@ var places = (function () {
     'QWERTYUIOPÅ'.split(''),
     'ASDFGHJKLÖÄ'.split(''),
     "ZXCVBNM',.".split('').concat([{ k: 'del', t: '⌫' }]),
-    [{ k: ' ', t: 'Space', w: 5 }, { k: 'clr', t: 'Clear', w: 2 }, { k: 'go', t: 'Search', w: 4 }]
+    [{ k: 'back', t: '◀ Back', w: 2 }, { k: ' ', t: 'Space', w: 4 }, { k: 'clr', t: 'Clear', w: 2 }, { k: 'go', t: 'Search', w: 3 }]
   ].map(function (row) {
     var u = 0;
     return row.map(function (key) {
@@ -119,7 +143,7 @@ var places = (function () {
   var MAXLEN = 40;
 
   // opts: alert (text for an error line), current (place in use), required (Back retries instead of closing),
-  //       onPick(place), onBack()
+  //       onPick(place), onBack(), crumb (header text, e.g. 'Settings › Position'), backTo (what Back returns to)
   function open(opts) {
     close();
     var text = '', results = [], saved = [], sel = -1, timer = 0, req = 0, failed = false, deepQ = '';
@@ -129,7 +153,7 @@ var places = (function () {
     wrap.innerHTML =
       '<section class="panel pl-box">' +
         '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>' +
-        '<div class="ph"><span class="pid">SYS</span><span class="ptitle">Set position</span><span class="ruler"></span><span class="ptag">GEO</span></div>' +
+        '<div class="ph"><span class="pid">SYS</span><span class="ptitle">' + esc(opts.crumb || 'Set position') + '</span><span class="ruler"></span><span class="ptag">GEO</span></div>' +
         (opts.alert ? '<div class="pl-alert"><b>ERR</b><span>' + esc(opts.alert) + '</span></div>' : '') +
         (opts.current ? '<div class="pl-cur"><span class="k">In use</span><span class="v">' + esc(opts.current.name) +
           (opts.current.approx ? ' [APPROX]' : '') + '</span></div>' : '') +
@@ -150,8 +174,8 @@ var places = (function () {
             '<div id="pl-res" class="pl-list"></div>' +
           '</div>' +
         '</div>' +
-        '<div class="pl-keys">◀ ▶ ▲ ▼ Move &nbsp;·&nbsp; OK Type or pick &nbsp;·&nbsp; Search also finds streets &nbsp;·&nbsp; Back ' +
-          (opts.required ? 'retry automatic position' : 'close') + '</div>' +
+        '<div class="pl-keys">◀ ▶ ▲ ▼ Move &nbsp;·&nbsp; OK Type or pick &nbsp;·&nbsp; Search finds exact addresses &nbsp;·&nbsp; Back ' +
+          (opts.required ? 'retry automatic position' : opts.backTo ? 'to ' + esc(opts.backTo) : 'close') + '</div>' +
       '</section>';
     $('stage').appendChild(wrap);
     var keys = wrap.querySelectorAll('.pl-kb .key');
@@ -193,12 +217,17 @@ var places = (function () {
           p.name.toLowerCase().indexOf(t) === 0;
       });
     }
+    // the same name within about 3 km is the same place (towns come from more than one source)
     function merge(lists) {
-      var seen = {};
-      return [].concat.apply([], lists).filter(function (r) {
-        var k = r.lat.toFixed(2) + ' ' + r.lon.toFixed(2) + ' ' + r.name.toLowerCase();
-        return seen[k] ? false : (seen[k] = true);
-      }).slice(0, 8);
+      var out = [];
+      [].concat.apply([], lists).forEach(function (r) {
+        var n = r.name.toLowerCase();
+        for (var i = 0; i < out.length; i++) {
+          if (out[i].name.toLowerCase() === n && Math.abs(out[i].lat - r.lat) < 0.03 && Math.abs(out[i].lon - r.lon) < 0.05) return;
+        }
+        out.push(r);
+      });
+      return out.slice(0, 8);
     }
     function showSaved() {
       saved = read().list.slice().reverse(); // newest first
@@ -215,7 +244,7 @@ var places = (function () {
       timer = setTimeout(function () { run(false); }, 350);
     }
 
-    // deep: also search districts and streets on OpenStreetMap (Search key, never while typing)
+    // deep: also ask Nominatim for exact addresses (Search key, never while typing)
     function run(deep) {
       clearTimeout(timer);
       var s = q();
@@ -223,30 +252,33 @@ var places = (function () {
       if (s.length < 2) { status('Type at least 2 letters', 'idle'); return; }
       var my = ++req, mine = savedMatches();
       status(deep ? 'Searching towns, districts and streets' : 'Searching geo-index', 'busy');
+      var near = opts.current && valid(opts.current) ? opts.current : null;
       function settle(p) { return p.then(function (v) { return v; }, function () { return null; }); }
       var town = settle(getJSON(GEO + encodeURIComponent(s), 8000).then(function (j) {
         return ((j && j.results) || []).filter(function (r) { return typeof r.latitude === 'number'; }).map(function (r) {
           return { name: r.name, area: [r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lon: r.longitude };
         });
       }));
-      Promise.all([town, deep ? settle(osm(s)) : null]).then(function (got) {
+      Promise.all([town, settle(photon(s, near)), deep ? settle(osm(s)) : null]).then(function (got) {
         if (my !== req || !cur) return;
-        var a = got[0], b = got[1];
-        failed = !a && !(deep && b);
-        results = merge([mine, a || [], b || []]);
+        var a = got[0], p = got[1], b = got[2];
+        failed = !a && !p && !(deep && b);
+        // towns first (at most 4, so districts and streets get room), then the rest
+        results = merge([mine, (a || []).slice(0, 4), p || [], b || [], (a || []).slice(4)]);
         if (failed && !results.length) { paint(); status('Geo-index offline · Search to retry', 'warn'); return; }
         if (deep && results.length) sel = 0; // after Search, go straight to the matches
         paint();
         if (results.length) status(results.length + (results.length === 1 ? ' match' : ' matches') + (sel < 0 ? ' · ▶ to choose' : '') +
-          (deep ? (b ? ' · map data © OpenStreetMap' : ' · street search offline') : ' · Search for streets'));
-        else status('No match' + (deep ? '' : ' · Search looks up districts and streets'), 'warn');
+          (p || b ? ' · map data © OpenStreetMap' : ''));
+        else status('No match' + (deep ? '' : ' · Search looks further'), 'warn');
       });
     }
 
     function type(ch) { if (text.length < MAXLEN) { text += ch; changed(); } }
     function del() { if (text) { text = text.slice(0, -1); changed(); } }
     function press(k) {
-      if (k === 'del') del();
+      if (k === 'back') back();
+      else if (k === 'del') del();
       else if (k === 'clr') { if (text) { text = ''; changed(); } }
       else if (k === 'go') { if (q() && q() === deepQ && !failed && results.length) { sel = 0; paint(); } else run(true); }
       else if (k === ' ') { if (text && text.slice(-1) !== ' ') type(' '); }
