@@ -8,6 +8,10 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$(cd "${1:?usage: ./deploy.sh <app-folder>}" && pwd)"
 source "$ROOT/tv-env.sh"
 
+# Up to 1.2.0 the Spotify login was a file in the app folder; it would end up in the package.
+if [ -f "$APP_DIR/spotify-config.js" ]; then
+  echo "$APP_DIR/spotify-config.js holds an old Spotify login and would go into the package. Delete it: the TV links Spotify with a QR code now." >&2; exit 1
+fi
 # The version shown in the loader must match config.xml's.
 VER=$(sed -nE 's/.* version="([0-9.]+)" viewmodes.*/\1/p' "$APP_DIR/config.xml")
 if [ -f "$APP_DIR/index.html" ] && grep -q 'id="bt-ver"' "$APP_DIR/index.html" && ! grep -q "id=\"bt-ver\">$VER<" "$APP_DIR/index.html"; then

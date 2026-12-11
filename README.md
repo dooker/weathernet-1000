@@ -33,8 +33,8 @@ a boot sequence, and a CRT switch-off when you leave.
 - [Tizen Studio](https://developer.tizen.org/development/tizen-studio/download) with the TV extensions, and a
   Samsung TV certificate profile (Certificate Manager, needs a Samsung account) that lists your TV.
 - Python 3 on the computer you deploy from. The scripts are written for macOS; Linux should work.
-- For music: a Spotify app of your own at the [Spotify developer dashboard](https://developer.spotify.com/dashboard)
-  (redirect URI `http://127.0.0.1:8888/callback`, Web API and Web Playback SDK). Sound on the TV needs Spotify Premium.
+- For music: a phone, a Spotify account, and a free Spotify developer app of your own (the TV's link page
+  walks you through it). Sound on the TV needs Spotify Premium.
 
 ## Set up
 
@@ -46,13 +46,13 @@ About 1 hour the first time, most of it in Tizen Studio.
    your TV's DUID to it.
 3. **Tell the scripts where your TV is:** copy `tv-env.example.sh` to `tv-env.local.sh` and fill in
    `TV_IP` and `PROFILE` (the certificate profile's name). The local file is not committed.
-4. **Link Spotify (optional):** `python3 -I spotify_auth.py <your-client-id>`, then sign in in the browser.
-   This writes `weathernet-1000/spotify-config.js`, a login to your account: keep it private
-   (it is in `.gitignore`). Without it the app shows the weather only.
-5. **Start the relay to the TV** in a terminal of its own (macOS may block the Tizen tools from the local
+4. **Start the relay to the TV** in a terminal of its own (macOS may block the Tizen tools from the local
    network otherwise): `python3 -I sdbrelay.py <TV_IP>`
-6. **Build, sign, install and start:** `./deploy.sh weathernet-1000`. The app then sits in the TV's app list
+5. **Build, sign, install and start:** `./deploy.sh weathernet-1000`. The app then sits in the TV's app list
    as "WeatherNet 1000".
+6. **Link Spotify on the TV (optional):** the music panel shows a QR code. Scan it with your phone, paste your
+   Spotify app's Client ID the first time (the page shows how to make the app: about 3 minutes), and log in.
+   The login stays on the TV only. ▼ skips it; the weather works without music.
 
 ## Develop locally
 
@@ -77,9 +77,11 @@ and puts every new issue into the roadmap's build order.
 
 What doesn't work yet, or works only for the author's setup:
 
-- **Spotify login is built into the app package.** Each household needs its own Spotify developer app,
-  and a Spotify app in development mode plays only for the accounts you add to its user list.
-  A login on the TV with a QR code is planned ([#8](https://github.com/dooker/weathernet-1000/issues/8)).
+- **Each household needs its own Spotify developer app.** Spotify lets an app in development mode link only
+  5 accounts, and lifts that only for companies, so one shared app can't serve everyone. The link page on the
+  phone explains the steps. The login travels from the phone to the TV through [ntfy.sh](https://ntfy.sh),
+  a free relay; what passes there is a one-time code that is useless without a secret that stays on the TV.
+  Several accounts and removing one come with Settings ([#9](https://github.com/dooker/weathernet-1000/issues/9), [#11](https://github.com/dooker/weathernet-1000/issues/11)).
 - **Developer install only.** The app isn't in Samsung's app store. It is signed with your own certificate,
   so it installs only on TVs that certificate lists.
 - **Tested on one TV:** a 1920×1080 Samsung TV with Tizen 6+ and the Samsung Smart Remote. Other models
@@ -102,7 +104,7 @@ at the bottom of the sidebar.
 | `weathernet-1000/` | The TV app: `index.html`, `app.js` (weather, music, remote), `boot.js` (start-up sequence), `places.js` (position and its popup), `layout.js` (which view goes where), `style.css`, `config.xml` |
 | `deploy.sh`, `debug.sh`, `tv-env.sh` | Build and install on the TV, debug mode, shared settings |
 | `sdbrelay.py` | Forwards a local port to the TV's developer port |
-| `spotify_auth.py` | One-time Spotify login |
+| `docs/login.html` | The phone page of the Spotify link, on GitHub Pages |
 | `dev/` | Local dev server, small app window, dev-only helpers |
 | `icon-src/` | The app icon's source and render script |
 | `docs/screenshots/` | The pictures in this README, named by version (a new name per update, so no cache shows an old one) |

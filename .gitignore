@@ -1,5 +1,5 @@
 # Secrets: never commit
-# Spotify login (refresh token); see spotify-config.example.js
+# old Spotify login file (up to 1.2.0); the login now lives on the TV
 weathernet-1000/spotify-config.js
 # TV remote-control pairing token (from the old tvopen.py experiment)
 .tv-token
@@ -7,7 +7,7 @@ weathernet-1000/spotify-config.js
 tv-env.local.sh
 
 # Built and local files
-# TV packages; they contain spotify-config.js
+# TV packages
 **/.buildResult/
 # dev/window.sh's Chrome profile (stores app data and logins)
 .dev-chrome/
