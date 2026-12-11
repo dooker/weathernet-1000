@@ -33,8 +33,8 @@ a boot sequence, and a CRT switch-off when you leave.
 - [Tizen Studio](https://developer.tizen.org/development/tizen-studio/download) with the TV extensions, and a
   Samsung TV certificate profile (Certificate Manager, needs a Samsung account) that lists your TV.
 - Python 3 on the computer you deploy from. The scripts are written for macOS; Linux should work.
-- For music: a phone, a Spotify account, and a free Spotify developer app of your own (the TV's link page
-  walks you through it). Sound on the TV needs Spotify Premium.
+- For music: a phone, a Spotify account, and a free Spotify developer app of your own
+  ([Spotify app](#spotify-app-once-per-home) below). Sound on the TV needs Spotify Premium.
 
 ## Set up
 
@@ -45,15 +45,28 @@ About 1 hour the first time, most of it in Tizen Studio.
 2. **Certificate:** in Tizen Studio's Certificate Manager, create a Samsung TV certificate profile and add
    your TV's DUID to it.
 3. **Tell the scripts where your TV is:** copy `tv-env.example.sh` to `tv-env.local.sh` and fill in
-   `TV_IP` and `PROFILE` (the certificate profile's name). The local file is not committed.
+   `TV_IP` and `PROFILE` (the certificate profile's name). For music, also `SPOTIFY_CLIENT_ID`, the Client ID
+   of your [Spotify app](#spotify-app-once-per-home). The local file is not committed; `deploy.sh` builds the
+   Client ID into the app (it is not a secret).
 4. **Start the relay to the TV** in a terminal of its own (macOS may block the Tizen tools from the local
    network otherwise): `python3 -I sdbrelay.py <TV_IP>`
 5. **Build, sign, install and start:** `./deploy.sh weathernet-1000`. The app then sits in the TV's app list
    as "WeatherNet 1000".
-6. **Link Spotify on the TV (optional):** the music panel shows a QR code. Scan it with your phone, paste your
-   Spotify app's Client ID the first time (the page shows how to make the app: about 3 minutes), and log in.
-   After that the TV puts the Client ID in its QR code, so others in the household only log in; their
-   Spotify accounts must be listed under User Management in your Spotify app. The login stays on the TV only. ▼ skips it; the weather works without music.
+6. **Link Spotify on the TV (optional):** the music panel shows a glyph (a QR code). Scan it with your phone
+   and log in to Spotify; nobody types a Client ID. Everyone's Spotify account must be listed under User
+   Management in your Spotify app. The login stays on the TV only. ▼ skips it; the weather works without music.
+   Without `SPOTIFY_CLIENT_ID` the panel says `NO CLIENT ID`.
+
+### Spotify app (once per home)
+
+About 3 minutes. Spotify lets one developer app link only 5 accounts, so each home makes its own. It's free.
+
+1. Open [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and log in.
+2. **Create app.** Name and description: anything, for example "WeatherNet 1000".
+3. **Redirect URI**, exactly: `https://dooker.github.io/weathernet-1000/login.html`
+4. Tick **Web API** and **Web Playback SDK**, accept the terms, **Save**.
+5. Copy the app's **Client ID** into `tv-env.local.sh` as `SPOTIFY_CLIENT_ID=…`.
+6. Others in your home: add their Spotify e-mail under **User Management** (up to 5 people).
 
 ## Develop locally
 
@@ -79,14 +92,14 @@ and puts every new issue into the roadmap's build order.
 What doesn't work yet, or works only for the author's setup:
 
 - **Each household needs its own Spotify developer app.** Spotify lets an app in development mode link only
-  5 accounts, and lifts that only for companies, so one shared app can't serve everyone. The link page on the
-  phone explains the steps. The login travels from the phone to the TV through [ntfy.sh](https://ntfy.sh),
+  5 accounts, and lifts that only for companies, so one shared app can't serve everyone
+  ([steps](#spotify-app-once-per-home)). The login travels from the phone to the TV through [ntfy.sh](https://ntfy.sh),
   a free relay; what passes there is a one-time code that is useless without a secret that stays on the TV.
   Several accounts and removing one come with Settings ([#9](https://github.com/dooker/weathernet-1000/issues/9), [#11](https://github.com/dooker/weathernet-1000/issues/11)).
 - **Developer install only.** The app isn't in Samsung's app store. It is signed with your own certificate,
   so it installs only on TVs that certificate lists.
 - **Tested on one TV:** a 1920×1080 Samsung TV with Tizen 6+ and the Samsung Smart Remote. Other models
-  may differ. The Smart Remote has no Play key, so "Play on TV" can't be reached from it yet ([#7](https://github.com/dooker/weathernet-1000/issues/7)).
+  may differ. The Smart Remote has no Play key, so "Play on terminal" can't be reached from it yet ([#7](https://github.com/dooker/weathernet-1000/issues/7)).
 - **Weather:** English texts and metric units. The position estimate from the internet address can be a town off.
   Street search allows one request a second (OpenStreetMap's rule).
 - **One screen of views:** weather and music only. More views, and the channel key to switch them, are planned

@@ -7,6 +7,8 @@ weathernet-1000/spotify-config.js
 tv-env.local.sh
 
 # Built and local files
+# written by deploy.sh for the package, removed after
+weathernet-1000/spotify-client.js
 # TV packages
 **/.buildResult/
 # dev/window.sh's Chrome profile (stores app data and logins)

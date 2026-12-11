@@ -10,10 +10,14 @@ and a Spotify developer app of your own. See "Limits" in the README.
 ## Next version, not released yet
 
 - **Spotify login on the TV with a QR code** (#8): any household links its own account from a phone; nothing
-  personal is built into the app any more. The first time, the phone page shows how to make the free Spotify
-  app it needs (Spotify allows 5 accounts per app); after that the TV passes its Client ID along, so others
-  only log in. ▼ skips the prompt. A login Spotify stops accepting brings the QR code back.
+  personal is built into the code any more. Whoever installs the app makes a free Spotify developer app
+  (Spotify allows 5 accounts per app) and sets its Client ID as `SPOTIFY_CLIENT_ID` in `tv-env.local.sh`;
+  the QR code carries it, so people scanning only log in. ▼ skips the prompt. A login Spotify stops accepting
+  brings the QR code back.
   `spotify_auth.py` is gone. TVs on 1.2.0 ask for one scan after updating.
+- **Spotify texts in the console's voice:** the link panel, the log and the phone page talk like the
+  terminal ("UPLINK SPOTIFY", "SCAN THE GLYPH WITH YOUR HANDHELD"). The steps for making the Spotify app
+  are in the README.
 
 ## 1.2.0 (preview), 2026-12-11
 

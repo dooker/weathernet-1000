@@ -176,7 +176,7 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 .view-tv.linking .track-meta { font-size: 24px; letter-spacing: 4px; }
 .view-tv.linking .wave { display: none; }
 .view-tv.linking .track, .view-tv.linking .music-foot { margin-right: 420px; }
-.view-tv.linking .link-steps { display: block; height: 200px; margin-top: 20px; font-size: 26px; letter-spacing: 5px; line-height: 1.75; color: var(--lit2); text-shadow: var(--lit-glow); }
+.view-tv.linking .link-steps { display: block; height: 200px; margin-top: 20px; font-size: 26px; letter-spacing: 3px; line-height: 1.75; color: var(--lit2); text-shadow: var(--lit-glow); }
 .link-steps b { display: inline-block; width: 44px; color: var(--ink); text-shadow: var(--glow); font-weight: normal; }
 .link-steps .skip { margin-top: 8px; font-size: 20px; letter-spacing: 4px; color: var(--label); text-shadow: none; }
 .view-tv.linking .link-qr {
@@ -190,6 +190,10 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 .link-qr.stale::after {
   content: attr(data-note); position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   display: flex; align-items: center; justify-content: center; font-size: 30px; letter-spacing: 8px; color: var(--ink); text-shadow: var(--glow);
+}
+.link-qr.stale::before { /* the key that makes a new one */
+  content: "OK: NEW GLYPH"; position: absolute; right: 0; bottom: 64px; left: 0; z-index: 1;
+  text-align: center; font-size: 22px; letter-spacing: 4px; color: var(--lit); text-shadow: var(--lit-glow);
 }
 .track-meta.waiting::after { content: "..."; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; animation: bt-dots-m 1.1s steps(4, end) infinite; }
 @keyframes bt-dots-m { to { width: 3ch; } }
