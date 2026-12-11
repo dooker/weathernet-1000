@@ -7,6 +7,22 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
+## 1.2.0 (preview), not released yet
+
+Small fixes after the first public version ([milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1)).
+
+- **Spotify on the TV comes back after a dropped connection** (#21): if the TV was playing when its Spotify
+  player lost the connection, playback moves back to the TV when it reconnects. Before, nothing took it back.
+- **OK starts the sound when the TV blocks it** (#22): W-02 says `PRESS OK FOR SOUND`, or
+  `CONNECTION LOST · RECONNECTING`, instead of only `PAUSED`.
+- **Weather retries sooner** (#20): after a failed sync, after 1, 2, 5, then every 15 minutes, and the sidebar
+  says `FAILED · RETRY 2 MIN` (or `OFFLINE`). A sync that hangs no longer blocks later ones.
+- **◀ ▶ move only the 7-day card** (#4); W-01 always shows today. Back, or 30 s without a key, lets the card
+  rotate again.
+- **"Locating..."** (#3) shows for 1 to 2 s after picking a place, with dots that build up.
+- **One size for every song title** (#2); a long title ends in `…`.
+- **Place names stay inside the position popup** (#1); the coordinates always show.
+
 ## 1.1.0 (preview), 2026-12-10
 
 First public version.

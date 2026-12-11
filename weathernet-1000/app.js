@@ -165,6 +165,8 @@ function setPlace(p) {
   }
   state.place = p; state.data = null; state.updatedAt = null; state.day = 0;
   car.pinned = false; car.idx = 0;
+  state.locatingUntil = Date.now() + 1000 + Math.random() * 1000; // LOCATING shows for a random 1 to 2 s
+  showStatus('LOCATING', '', true);
   $('place').textContent = placeName(p);
   log('POSITION SET: ' + placeName(p).toUpperCase());
   load();
@@ -208,15 +210,30 @@ function log(msg, sideOnly) { // sideOnly: not mirrored to the loader
 }
 
 /* ---------- render ---------- */
-function showStatus(text, hint) {
-  $('status').classList.remove('hidden');
-  $('status-text').textContent = text;
+// wait: the text is something in progress ("LOCATING"), so dots build up after it instead of the block cursor.
+var statusDots = 0;
+function showStatus(text, hint, wait) {
+  clearInterval(statusDots);
+  var st = $('status'), el = $('status-text'), n = 0;
+  st.classList.remove('hidden');
+  st.classList.toggle('waiting', !!wait);
+  el.textContent = text;
   $('status-hint').textContent = hint || '';
+  if (!wait) return;
+  el.innerHTML = '';
+  el.appendChild(document.createTextNode(text));
+  var dots = [0, 1, 2].map(function () { var i = document.createElement('i'); i.className = 'dot'; i.textContent = '.'; el.appendChild(i); return i; });
+  statusDots = setInterval(function () { // the dots keep their place, so the centred text doesn't move
+    n = (n + 1) % 4;
+    dots.forEach(function (d, k) { d.style.visibility = k < n ? 'visible' : 'hidden'; });
+  }, 400);
+  dots.forEach(function (d) { d.style.visibility = 'hidden'; });
 }
+function hideStatus() { clearInterval(statusDots); $('status').classList.add('hidden'); }
 
 function render() {
   var d = state.data, i = state.day, dl = d.daily, cur = d.current, p = state.place;
-  $('status').classList.add('hidden');
+  hideStatus();
   $('place').textContent = placeName(p);
 
   var code = i === 0 ? cur.weather_code : dl.weather_code[i];
@@ -300,10 +317,12 @@ function renderTrace() {
   $('trace').innerHTML = svg;
 }
 
-/* sidebar carousel: rotates through the 7 days; ◀ ▶ pins a day and shows it in W-01 */
-var car = { idx: 0, pinned: false };
+/* sidebar carousel: rotates through the 7 days. ◀ ▶ step it and pin it (it stops rotating);
+   W-01 always shows today. Back, or 30 s without a key, lets it rotate again. */
+var car = { idx: 0, pinned: false, at: 0 };
+var PIN_MS = 30000;
 function renderCarousel(animate) {
-  var dl = state.data.daily, i = car.pinned ? state.day : car.idx;
+  var dl = state.data.daily, i = car.idx;
   var card = $('car-card');
   var pr = dl.precipitation_probability_max[i];
   card.innerHTML = '<div class="car-day">' + (i === 0 ? 'TODAY' : dayLabel(dl.time[i])) + '</div>' +
@@ -318,6 +337,7 @@ function renderCarousel(animate) {
   document.querySelector('.carousel').classList.toggle('pinned', car.pinned);
 }
 function carouselStep() {
+  if (car.pinned && Date.now() - car.at > PIN_MS) { car.pinned = false; renderCarousel(false); }
   if (!state.data || car.pinned) return;
   car.idx = (car.idx + 1) % state.data.daily.time.length;
   renderCarousel(true);
@@ -327,7 +347,11 @@ function renderSys() {
   var p = state.place;
   $('sys-link').textContent = state.data ? 'OPEN-METEO' : 'OFFLINE';
   $('sys-pos').textContent = p ? places.pos(p.lat, p.lon) : '—';
-  if (state.updatedAt) {
+  if (state.retryAt) { // the last sync failed: say so, and when it tries again
+    var left = Math.max(1, Math.ceil((state.retryAt - Date.now()) / 60000));
+    $('sys-sync').textContent = (navigator.onLine === false ? 'OFFLINE' : 'FAILED') + ' · RETRY ' + left + ' MIN';
+    $('sys-sync').classList.add('stale');
+  } else if (state.updatedAt) {
     var mins = Math.round((Date.now() - state.updatedAt) / 60000);
     $('sys-sync').textContent = mins < 1 ? 'JUST NOW' : mins + ' MIN AGO';
     $('sys-sync').classList.toggle('stale', mins > 45);
@@ -342,33 +366,49 @@ function tick() {
 }
 
 /* ---------- load ---------- */
+// After a failed sync: try again after 1, 2, 5, then every 15 minutes, until one works.
+var RETRY_MIN = [1, 2, 5, 15], LOAD_STUCK_MS = 30000;
 function load() {
-  if (state.loading) { state.again = true; return; } // runs again when the current load ends
-  state.loading = true; state.again = false;
-  if (!state.data) showStatus('LOCATING');
+  // runs again when the current load ends; a load that hangs for 30 s no longer blocks the next ones
+  if (state.loading && Date.now() - state.loadStart < LOAD_STUCK_MS) { state.again = true; return; }
+  var seq = state.loadSeq = (state.loadSeq || 0) + 1;
+  state.loading = true; state.again = false; state.loadStart = Date.now();
+  if (!state.data) showStatus('LOCATING', '', true);
   var placeP = state.place ? Promise.resolve(state.place) : locate(), asked = state.place;
   placeP.then(function (p) {
-    if (state.place && state.place !== asked) throw new Error('superseded'); // a new place was picked meanwhile
+    if (seq !== state.loadSeq || (state.place && state.place !== asked)) throw new Error('superseded'); // a newer load or place
     asked = state.place = p;
     $('place').textContent = placeName(p);
     log('POSITION ' + places.label(p).toUpperCase() + (p.approx ? ' [APPROX]' : ''), true);
-    if (!state.data) showStatus('RECEIVING FORECAST');
+    if (!state.data && !(state.locatingUntil > Date.now())) showStatus('RECEIVING FORECAST', '', true);
     log('REQUESTING FORECAST FROM OPEN-METEO');
     return forecast(p);
   }).then(function (data) {
     if (state.place !== asked) throw new Error('superseded');
+    var wait = (state.locatingUntil || 0) - Date.now(); // a place was just picked: LOCATING stays its 1 to 2 s
+    if (wait > 0) return new Promise(function (res) { setTimeout(function () { res(data); }, wait); });
+    return data;
+  }).then(function (data) {
+    if (seq !== state.loadSeq || state.place !== asked) throw new Error('superseded');
     state.data = data;
     state.updatedAt = Date.now();
+    state.fails = 0; state.retryAt = 0; clearTimeout(state.retryTimer);
     var c = data.current;
     log('FORECAST RECEIVED. ' + t(c.temperature_2m) + '°C, ' + describe(c.weather_code)[0]);
     render();
     tick();
   }).catch(function (e) {
     if (e.message === 'superseded') return;
-    log('LINK FAILURE: ' + e.message);
+    state.fails = (state.fails || 0) + 1;
+    var mins = RETRY_MIN[Math.min(state.fails, RETRY_MIN.length) - 1];
+    state.retryAt = Date.now() + mins * 60000;
+    clearTimeout(state.retryTimer);
+    state.retryTimer = setTimeout(load, mins * 60000);
+    log('LINK FAILURE: ' + e.message.toUpperCase() + ' · RETRY IN ' + mins + ' MIN');
     if (state.data) { renderSys(); return; } // keep showing the last forecast
-    showStatus('NO SIGNAL', 'Could not reach the weather service (' + e.message + '). Check the TV’s internet connection, then press OK to retry.');
+    showStatus('NO SIGNAL', 'Could not reach the weather service (' + e.message + '). Check the TV’s internet connection. Trying again in ' + mins + ' min, or press OK now.');
   }).then(function () {
+    if (seq !== state.loadSeq) return; // a newer load took over
     state.loading = false;
     if (state.again) { load(); return; }
     if (window.boot) boot.ready(!!state.data); // lift the boot screen once the first load ends
@@ -441,7 +481,7 @@ function accessToken() {
 // takes the sound to the TV: the 'ready' listener moves playback here (decided 2026-12-10).
 // A local dev copy (dev/client.js) doesn't, so running it never pulls the music off the TV.
 var DEV = window.WN_DEV || null;
-var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound };
+var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound, everReady: false, wasPlayingHere: false, needsKey: false };
 var PLAYER_NAME = DEV ? 'WeatherNet 1000 (dev)' : 'WeatherNet 1000'; // how Spotify lists this player
 localStorage.removeItem('sp_tv_at'); // no longer used
 
@@ -476,16 +516,36 @@ function createPlayer() {
     }
   });
   p.addListener('ready', function (e) {
-    speaker.state = 'ready'; speaker.deviceId = e.device_id;
-    log('TV SPEAKER READY · PICK "' + PLAYER_NAME.toUpperCase() + '" IN SPOTIFY OR PRESS PLAY');
-    if (speaker.wantPlay) playHere();
+    var back = speaker.everReady;
+    speaker.state = 'ready'; speaker.deviceId = e.device_id; speaker.everReady = true;
+    if (!back) {
+      log('TV SPEAKER READY · PICK "' + PLAYER_NAME.toUpperCase() + '" IN SPOTIFY OR PRESS PLAY');
+      if (speaker.wantPlay) playHere();
+    } else if (speaker.wasPlayingHere) { // the connection came back while the music was on this TV
+      speaker.wasPlayingHere = false;
+      log('TV SPEAKER BACK · RESUMING');
+      moveHere();
+    } else log('TV SPEAKER BACK');
+    renderMusic();
   });
-  p.addListener('not_ready', function () { speaker.state = 'connecting'; speaker.deviceId = null; log('TV SPEAKER OFFLINE · RECONNECTING'); });
+  p.addListener('not_ready', function () {
+    speaker.wasPlayingHere = onTv() && music.playing; // a pause by the viewer is not resumed
+    speaker.state = 'connecting'; speaker.deviceId = null;
+    log('TV SPEAKER OFFLINE · RECONNECTING');
+    renderMusic();
+  });
+  p.addListener('player_state_changed', function (s) {
+    if (s && !s.paused && speaker.needsKey) { speaker.needsKey = false; renderMusic(); } // sound is on
+  });
   p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TV (' + e.message + ')'); });
   p.addListener('authentication_error', function (e) { speakerFail('LOGIN REJECTED · RUN SPOTIFY_AUTH.PY AGAIN'); });
   p.addListener('account_error', function () { speakerFail('NEEDS SPOTIFY PREMIUM'); });
   p.addListener('playback_error', function (e) { log('TV SPEAKER PLAYBACK ERROR: ' + e.message.toUpperCase()); });
-  p.addListener('autoplay_failed', function () { log('TV SPEAKER: PRESS PLAY ON THE REMOTE TO START SOUND'); });
+  p.addListener('autoplay_failed', function () { // the TV wants a key press before it plays sound
+    speaker.needsKey = true;
+    log('TV SPEAKER: PRESS OK FOR SOUND');
+    renderMusic();
+  });
   speaker.player = p;
   speaker.state = 'connecting';
   p.connect().then(function (ok) { if (!ok) speakerFail('COULD NOT CONNECT'); });
@@ -503,6 +563,13 @@ function playHere() {
   speaker.wantPlay = false;
   if (speaker.player.activateElement) speaker.player.activateElement();
   if (onTv()) { speaker.player.togglePlay(); return; }
+  moveHere();
+}
+
+// Moves Spotify playback to this TV and starts it. Never pauses, unlike the Play key.
+function moveHere() {
+  if (DEMO || !speaker.deviceId) return;
+  if (window.boot && !boot.done()) { boot.after(moveHere); return; }
   log('MOVING PLAYBACK TO TV');
   accessToken().then(function (tok) {
     return request('PUT', 'https://api.spotify.com/v1/me/player',
@@ -557,11 +624,9 @@ function mmss(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floo
 // letter behind a block cursor; the cursor then blinks three times and goes.
 // Status messages (no playback, errors) and the first title after the loader appear at once.
 var trk = { target: '', shown: false, timer: 0 };
-function fitTrack(el, text) { // font size that fits the whole title, worked out before typing starts
+function fitTrack(el, text) { // every title has the same size (style.css .track); a long one ends in …
   el.textContent = text;
   el.style.fontSize = '';
-  var size = 76;
-  while (el.scrollWidth > el.clientWidth && size > 40) { size -= 4; el.style.fontSize = size + 'px'; }
 }
 function setTrack(text, idle) {
   var el = $('track');
@@ -569,7 +634,7 @@ function setTrack(text, idle) {
   trk.target = text;
   el.classList.toggle('idle', !!idle);
   if (idle) { el.textContent = text; el.style.fontSize = ''; trk.shown = false; return; }
-  fitTrack(el, text); // the final size, so the text doesn't change size while it types
+  fitTrack(el, text);
   if (!trk.shown || (window.boot && !boot.done())) { trk.shown = true; return; } // first title: at once
   function html(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
   var pos = 0;
@@ -603,10 +668,15 @@ function renderMusic() {
   }
   var where = onTv() ? 'ON THIS TV' : music.device ? 'ON ' + music.device.name : '';
   var album = it.album ? it.album.name : (it.show ? it.show.publisher : '');
+  // why the TV is silent, when we know: it wants a key press, or its connection to Spotify dropped
+  var here = onTv() || (speaker.everReady && music.device && music.device.name === PLAYER_NAME);
+  if (!here) speaker.needsKey = false;
+  var why = !here ? '' : speaker.needsKey ? 'PRESS OK FOR SOUND' : speaker.state === 'connecting' ? 'CONNECTION LOST · RECONNECTING' : '';
   if (trk.target !== it.name) setTrack(it.name, false);
-  $('track-meta').textContent = [where, artistNames(it), album].filter(Boolean).join(' · ');
-  tag.textContent = music.playing ? (onTv() ? 'TV' : 'AUD') : 'PAUSED';
-  $('sys-audio').textContent = music.playing ? (onTv() ? 'PLAYING ON TV' : 'PLAYING') : 'PAUSED';
+  $('track-meta').textContent = [why || where, artistNames(it), album].filter(Boolean).join(' · ');
+  tag.textContent = why ? (speaker.needsKey ? 'OK' : 'LOST') : music.playing ? (onTv() ? 'TV' : 'AUD') : 'PAUSED';
+  $('sys-audio').textContent = why ? (speaker.needsKey ? 'PRESS OK' : 'RECONNECTING') :
+    music.playing ? (onTv() ? 'PLAYING ON TV' : 'PLAYING') : 'PAUSED';
   musicTick();
 }
 
@@ -683,19 +753,40 @@ function switchOff() {
   }, 2000);
 }
 
+// OK while W-02 says PRESS OK FOR SOUND: the key press the TV wanted, so the player may start.
+function soundOn() {
+  speaker.needsKey = false;
+  var p = speaker.player;
+  if (!p) return;
+  if (p.activateElement) p.activateElement();
+  log('SOUND ON');
+  if (onTv()) p.resume().then(function () { setTimeout(pollMusic, 1000); });
+  else moveHere();
+  renderMusic();
+}
+
+function stepCard(dir) {
+  if (!state.data) return;
+  var n = state.data.daily.time.length, next = car.idx + dir;
+  car.pinned = true; car.at = Date.now();
+  if (next < 0 || next >= n) { renderCarousel(false); return; } // at the first or last day: stays, but pinned
+  car.idx = next;
+  renderCarousel(true);
+}
+
 /* ---------- remote control ---------- */
 // The TV keeps media keys to itself unless the app asks for them.
 try { ['MediaPlay', 'MediaPause', 'MediaPlayPause'].forEach(function (k) { tizen.tvinputdevice.registerKey(k); }); } catch (err) { /* browser preview */ }
 document.addEventListener('keydown', function (e) {
   if (crt) { if (e.keyCode === 10009) switchOff(); return; } // switching off: only Back, to close at once
   switch (e.keyCode) {
-    case 37: if (state.data && state.day > 0) { state.day--; car.pinned = true; render(); renderCarousel(true); } break;  // left
-    case 39: if (state.data && state.day < state.data.daily.time.length - 1) { state.day++; car.pinned = true; render(); renderCarousel(true); } break; // right
-    case 13: log('MANUAL REFRESH'); load(); break;                                       // OK
+    case 37: stepCard(-1); break;                                                        // left: 7-day card back
+    case 39: stepCard(1); break;                                                         // right: 7-day card forward
+    case 13: if (speaker.needsKey) { soundOn(); break; } log('MANUAL REFRESH'); load(); break; // OK
     case 38: openPlaces(); break;                                                        // up: set position
     case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause
     case 10009:                                                                          // Back
-      if (car.pinned && state.data) { state.day = 0; car.pinned = false; car.idx = 0; render(); renderCarousel(true); break; }
+      if (car.pinned && state.data) { car.pinned = false; renderCarousel(false); break; } // let the card rotate again
       switchOff();
       break;
   }
