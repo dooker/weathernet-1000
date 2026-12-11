@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=1920, height=1080">
 <title>WeatherNet 1000</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Chakra+Petch:wght@500;700&family=Share+Tech+Mono&family=Orbitron:wght@500;700&family=VT323&display=swap">
+<script src="display.js"></script> <!-- the saved theme, before anything paints (#25) -->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="boot.css">
 </head>
 <body>
 <div id="crt">
-<div id="stage" class="theme-classic">
+<div id="stage">
   <div class="scan"></div>
 
   <!-- left: the badge on its own, then the bordered sidebar: 7-day carousel, system log, system rows -->
@@ -40,14 +41,14 @@
   <!-- right side: the view panels (MET, TV) are built by layout.js from its SLOTS / VIEWS / LAYOUT data -->
 
   <div id="status" class="status"><div id="status-text">LOCATING</div><div id="status-hint" class="hint"></div></div>
-  <footer class="footer">◀ ▶ 7-DAY OUTLOOK &nbsp;·&nbsp; ▲ POSITION &nbsp;·&nbsp; OK REFRESH &nbsp;·&nbsp; ▶ PLAY ON TERMINAL &nbsp;·&nbsp; BACK EXIT</footer>
+  <nav class="btn-row"><span class="btn-hint"></span><span class="btn-list"></span></nav> <!-- buttons.js (#17) -->
 
   <!-- boot screen: covers the app until the first forecast is in -->
   <div id="boot">
     <div class="bt-app">
       <header class="bt-head">
         <div class="bt-brand">
-          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#ff3322" stroke-width="2"/><circle cx="24" cy="24" r="14" fill="none" stroke="#6e1610" stroke-width="1.5"/><path d="M24 7 38 33H10Z" fill="none" stroke="#ff3322" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="4" fill="#ff3322"/><circle cx="24" cy="25" r="1.6" fill="#ffe2dc"/></svg>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" style="stroke: var(--ink)" stroke-width="2"/><circle cx="24" cy="24" r="14" fill="none" style="stroke: var(--dim)" stroke-width="1.5"/><path d="M24 7 38 33H10Z" fill="none" style="stroke: var(--ink)" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="4" style="fill: var(--ink)"/><circle cx="24" cy="25" r="1.6" style="fill: var(--hot)"/></svg>
           <div><b id="bt-title">WEATHERNET 1000</b><span>Global weather detection network</span></div>
         </div>
         <div class="bt-clock"><b id="bt-clk">00:00:00</b><span id="bt-phase">Cold front</span></div>
@@ -90,5 +91,6 @@
 <script src="link.js"></script>
 <script src="app.js"></script>
 <script src="buttons.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>

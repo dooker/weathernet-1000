@@ -11,9 +11,9 @@ the app asks the viewer for it on the TV and remembers the answer in the TV's ap
 | Data | When missing | Required? |
 | --- | --- | --- |
 | Location | The loader estimates it from the internet address and marks it [APPROX]; if that fails, the position popup asks (built) | Yes: the weather needs it |
-| Spotify login | The music panel shows "UPLINK SPOTIFY" with a glyph (a QR code) ([#8](https://github.com/dooker/weathernet-1000/issues/8), in 1.3.0) | No: weather works without it. ▼ skips the prompt and brings it back; later from Settings (#11) |
+| Spotify login | The music panel shows "UPLINK SPOTIFY" with a glyph (a QR code) ([#8](https://github.com/dooker/weathernet-1000/issues/8), in 1.3.0) | No: weather works without it. SKIP AUDIO in the button row or Settings › Audio hides the prompt and brings it back (#11) |
 | Spotify login expired or revoked | The same glyph, titled "UPLINK LOST" | No |
-| Settings (flicker, saved places, profiles, theme) | Sensible defaults; the theme is Skynet red | No |
+| Settings (flicker, saved places, profiles, theme) | Sensible defaults: flicker on, theme CLASSIC | No |
 
 Every prompt needs a working state for: waiting for the viewer, in progress, failed (with retry), skipped,
 and stored data from an older app version.
@@ -43,17 +43,17 @@ Removes the built-in login, the last personal data in the app package.
 
 Themes (#25) restyle everything, so anything built before them (#17, #18, #24) uses the CSS colour variables, not fixed reds.
 
-- [ ] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen (try-out behind `?buttons`: POSITION, AUDIO)
-- [ ] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings)
-- [ ] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings
-- [ ] [#25](https://github.com/dooker/weathernet-1000/issues/25) Themes: Skynet red, Fallout green, 90s terminal yellow, saved on the TV (needs #11; idea)
+- [x] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen: POSITION, PLACES, AUDIO, DISPLAY (next version)
+- [x] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings; next version)
+- [x] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings (next version; check on the TV)
+- [x] [#25](https://github.com/dooker/weathernet-1000/issues/25) Themes: CLASSIC, SENTINEL red, BUNKER green, BBS yellow, saved on the TV (next version; check on the TV)
 
 ### 4. Navigation and more views
 
 Buttons first: they decide how every action is reached, so pages and touch build on them.
 
-- [ ] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (try-out behind `?buttons`)
-- [ ] [#7](https://github.com/dooker/weathernet-1000/issues/7) "Play on TV" from the Samsung Smart Remote (solved by #17)
+- [x] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (next version)
+- [x] [#7](https://github.com/dooker/weathernet-1000/issues/7) "Play on TV" from the Samsung Smart Remote (solved by #17: PLAY ON TERMINAL; next version)
 - [ ] [#12](https://github.com/dooker/weathernet-1000/issues/12) Pages of panels: room for more views
 - [ ] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views (may become a button in #17)
 - [ ] [#14](https://github.com/dooker/weathernet-1000/issues/14) Swiping and tapping on a tablet or phone (taps the #17 buttons)

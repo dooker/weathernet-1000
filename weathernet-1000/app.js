@@ -92,17 +92,17 @@ function icon(code, isDay, dimDots, moving) {
   if (kind === 'clear' && !isDay) kind = 'moon';
   var frames = GRIDS[kind] || GRIDS.cloudy, out = '';
   if (!moving) frames = frames.slice(0, 1);
-  if (dimDots) for (var r = 0; r < 11; r++) for (var c = 0; c < 13; c++) out += dot(r, c, 'rgba(255,51,34,.16)');
+  if (dimDots) for (var r = 0; r < 11; r++) for (var c = 0; c < 13; c++) out += dot(r, c, 'off');
   var n = frames.length, ms = FRAME_MS[kind] || 600;
   frames.forEach(function (g, k) {
     var lit = '';
-    for (var r = 0; r < g.length; r++) for (var c = 0; c < g[r].length; c++) if (g[r][c] === 'x') lit += dot(r, c, '#ff3322');
+    for (var r = 0; r < g.length; r++) for (var c = 0; c < g[r].length; c++) if (g[r][c] === 'x') lit += dot(r, c, 'on');
     out += n === 1 ? lit : '<g class="icon-frame" style="animation: icon-' + n + ' ' + n * ms + 'ms step-end ' + (-((n - k) % n) * ms) +
       'ms infinite">' + lit + '</g>';
   });
   return '<svg viewBox="0 0 13 11" xmlns="http://www.w3.org/2000/svg">' + out + '</svg>';
 }
-function dot(r, c, fill) { return '<circle cx="' + (c + 0.5) + '" cy="' + (r + 0.5) + '" r="0.36" fill="' + fill + '"/>'; }
+function dot(r, c, cls) { return '<circle class="d-' + cls + '" cx="' + (c + 0.5) + '" cy="' + (r + 0.5) + '" r="0.36"/>'; } // colours: style.css, from the theme
 
 /* ---------- data ---------- */
 function getJSON(url, timeoutMs) {
@@ -188,7 +188,7 @@ function askPlace(b) {
   });
 }
 
-// A place chosen in the popup from the console (▲).
+// A place chosen in the popup (Settings › Position) or in Settings › Places.
 function setPlace(p) {
   if (state.place && state.data && state.place.lat === p.lat && state.place.lon === p.lon) { // same spot: just relabel
     state.place = p; render(); log('POSITION ' + placeName(p).toUpperCase()); return;
@@ -196,12 +196,9 @@ function setPlace(p) {
   state.place = p; state.data = null; state.updatedAt = null; state.day = 0;
   car.pinned = false; car.idx = 0;
   state.locatingUntil = Date.now() + 1000 + Math.random() * 1000; // LOCATING shows for a random 1 to 2 s
-  showStatus('LOCATING', '', true); // the place name types in once the forecast is in (render)
+  showStatus(say('locating', 'LOCATING'), '', true); // the place name types in once the forecast is in (render)
   log('POSITION SET: ' + placeName(p).toUpperCase());
   load();
-}
-function openPlaces() {
-  places.open({ current: state.place, onPick: setPlace });
 }
 
 function forecast(p) {
@@ -213,6 +210,11 @@ function forecast(p) {
 }
 
 /* ---------- helpers ---------- */
+// The theme's own words for a line (display.js voice), else the classic ones.
+function say(key, classic) { var v = window.display ? display.voice()[key] : null; return v || classic; }
+// After a theme change: the console's words follow at once.
+function redraw() { if (state.data) render(); renderMusic(); }
+
 function t(v) { var n = Math.round(v); return (n < 0 ? '−' + (-n) : String(n)); } // proper minus sign
 function hhmm(iso) { return iso.slice(11, 16); }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -402,7 +404,7 @@ function load() {
   if (state.loading && Date.now() - state.loadStart < LOAD_STUCK_MS) { state.again = true; return; }
   var seq = state.loadSeq = (state.loadSeq || 0) + 1;
   state.loading = true; state.again = false; state.loadStart = Date.now();
-  if (!state.data) showStatus('LOCATING', '', true);
+  if (!state.data) showStatus(say('locating', 'LOCATING'), '', true);
   var placeP = state.place ? Promise.resolve(state.place) : locate(), asked = state.place;
   placeP.then(function (p) {
     if (seq !== state.loadSeq || (state.place && state.place !== asked)) throw new Error('superseded'); // a newer load or place
@@ -723,8 +725,8 @@ function renderVolume() {
 }
 
 /* ---------- W-02 without a Spotify login: the QR link (link.js, #8) ----------
-   The music panel shows a QR code for the phone. ▼ skips it (the weather works without music) and
-   brings it back; OK makes a new code after it expired or failed. Settings will hold this later (#11). */
+   The music panel shows a QR code for the phone. SKIP AUDIO in the button row (or Settings › Audio) hides
+   it (the weather works without music) and WAKE AUDIO brings it back; OK makes a new code after it expired or failed. */
 function linkSkipped() { return localStorage.getItem('sp_skip') === '1'; }
 
 // the stored login can't be used: forget it, and show the QR code for a new one
@@ -762,7 +764,7 @@ function toggleLinkSkip() {
   if (linkSkipped()) { localStorage.removeItem('sp_skip'); newLinkCode(); return; }
   localStorage.setItem('sp_skip', '1');
   link.stop(); link.state = null;
-  log('AUDIO SUBSYSTEM DORMANT · ▼ TO WAKE');
+  log('AUDIO SUBSYSTEM DORMANT · WAKE AUDIO TO RESUME');
   renderMusic();
 }
 
@@ -808,22 +810,19 @@ function renderLink() {
   $('track-meta').classList.remove('waiting');
   if (skipped) {
     setTrack('AUDIO DORMANT', true);
-    $('track-meta').textContent = '▼ WAKE IT UP';
+    $('track-meta').textContent = 'WAKE AUDIO IN THE ROW BELOW';
     $('track-time').textContent = '';
     return;
   }
-  var title = relogin ? 'UPLINK LOST' : 'UPLINK SPOTIFY'; // after a login expired or was removed in Spotify
+  var title = relogin ? 'UPLINK LOST' : say('uplink', 'UPLINK SPOTIFY'); // UPLINK LOST: the login expired or was removed in Spotify
   if (trk.target !== title || $('track').classList.contains('idle')) setTrack(title, false);
   var live = l.state === 'waiting' || l.state === 'relay-down' || l.state === 'linking';
   var box = $('link-qr');
   if (live && box.getAttribute('data-url') !== l.url) { box.innerHTML = qr.svg(l.url); box.setAttribute('data-url', l.url); }
   box.classList.toggle('stale', !live);
   box.setAttribute('data-note', l.state === 'expired' ? 'DECAYED' : l.state === 'failed' ? 'FRIED' : '');
-  $('link-steps').innerHTML =
-    '<div><b>1</b>SCAN THE GLYPH WITH YOUR HANDHELD</div>' +
-    '<div><b>2</b>AUTHENTICATE WITH SPOTIFY COMMAND</div>' +
-    '<div><b>3</b>AUDIO FEED MATERIALISES HERE</div>' +
-    '<div class="skip">▼ SKIP · RUN SILENT, WEATHER ONLY</div>';
+  $('link-steps').innerHTML = say('steps', ['SCAN THE GLYPH WITH YOUR HANDHELD', 'AUTHENTICATE WITH SPOTIFY COMMAND', 'AUDIO FEED MATERIALISES HERE'])
+    .map(function (t, i) { return '<div><b>' + (i + 1) + '</b>' + t + '</div>'; }).join('');
   var meta = {
     waiting: 'LISTENING FOR YOUR HANDHELD · ' + mmss(Math.max(0, l.until - Date.now())),
     'relay-down': 'RELAY TOWER NTFY.SH DARK · RETRYING',
@@ -991,8 +990,6 @@ document.addEventListener('keydown', function (e) {
       if (speaker.needsKey) { soundOn(); break; }
       if ((link.state === 'expired' || link.state === 'failed') && !link.stored() && !linkSkipped()) { newLinkCode(); break; }
       log('MANUAL REFRESH'); load(); break;
-    case 40: if (!link.stored() && !DEMO && link.state !== 'no-client') toggleLinkSkip(); break;                        // down: skip or show the Spotify link
-    case 38: openPlaces(); break;                                                        // up: set position
     case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause
     case 10009:                                                                          // Back
       if (car.pinned && state.data) { car.pinned = false; renderCarousel(false); break; } // let the card rotate again

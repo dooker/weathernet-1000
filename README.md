@@ -17,9 +17,12 @@ a boot sequence, and a CRT switch-off when you leave.
 
 - **Weather:** the forecast for where the TV is, from [Open-Meteo](https://open-meteo.com) (no key needed):
   now, a 24-hour trace and a 7-day outlook.
-- **Position:** estimated from the TV's internet address on the first start. Press ▲ to pick a town,
-  district or street with the remote, on the app's own keyboard. Towns appear while you type;
-  Search also finds streets ([OpenStreetMap](https://www.openstreetmap.org/copyright)).
+- **Position:** estimated from the TV's internet address on the first start. In Settings › Position you pick a
+  town, district or street with the remote, on the app's own keyboard. Towns, districts and streets appear
+  while you type; Search also finds exact addresses ([OpenStreetMap](https://www.openstreetmap.org/copyright)).
+- **Buttons and Settings:** ▼ moves into the button row at the bottom (REFRESH, PLAY ON TERMINAL, SETTINGS, EXIT),
+  ◀ ▶ pick, OK presses. Settings holds the position, saved places, the Spotify login, the theme (CLASSIC,
+  SENTINEL, BUNKER, BBS) and the screen flicker.
 - **Music:** what Spotify is playing on your account. The TV also shows up in Spotify as a speaker,
   "WeatherNet 1000", and takes the sound when the app starts (Spotify Premium needed for sound).
 - **Start-up:** a boot sequence where weather satellites answer one by one and the real forecast models
@@ -54,7 +57,7 @@ About 1 hour the first time, most of it in Tizen Studio.
    as "WeatherNet 1000".
 6. **Link Spotify on the TV (optional):** the music panel shows a glyph (a QR code). Scan it with your phone
    and log in to Spotify; nobody types a Client ID. Everyone's Spotify account must be listed under User
-   Management in your Spotify app. The login stays on the TV only. ▼ skips it; the weather works without music.
+   Management in your Spotify app. The login stays on the TV only. SKIP AUDIO in the button row skips it; the weather works without music.
    Without `SPOTIFY_CLIENT_ID` the panel says `NO CLIENT ID`.
 
 ### Spotify app (once per home)
