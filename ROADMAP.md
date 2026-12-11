@@ -77,7 +77,7 @@ the buttons (#17), so a mouse can press everything.
 No order: each stands on its own.
 
 - [ ] [#18](https://github.com/dooker/weathernet-1000/issues/18) Animated dot-matrix weather icons, 90s style (idea)
-- [ ] [#24](https://github.com/dooker/weathernet-1000/issues/24) The app version in the sidebar's dotted area (idea)
+- [x] [#24](https://github.com/dooker/weathernet-1000/issues/24) The app version in the sidebar's dotted area (in 1.2.0)
 - [ ] [#15](https://github.com/dooker/weathernet-1000/issues/15) Type in the artist line and the place name too
 
 ### Dev tools

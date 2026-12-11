@@ -22,6 +22,7 @@ Small fixes after the first public version ([milestone 1.2.0](https://github.com
 - **"Locating..."** (#3) shows for 1 to 2 s after picking a place, with dots that build up.
 - **One size for every song title** (#2); a long title ends in `…`.
 - **Place names stay inside the position popup** (#1); the coordinates always show.
+- **The app version shows in the sidebar** (#24), dimmed, over the dots at the bottom.
 
 ## 1.1.0 (preview), 2026-12-10
 
