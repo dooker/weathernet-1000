@@ -21,7 +21,7 @@ var link = (function () {
   var RELAY = 'https://ntfy.sh/';
   var VALID_MS = 15 * 60 * 1000, POLL_MS = 6000; // ntfy.sh allows one request per 5 s per address, after a burst
   var api = { state: null, url: '', reason: '', until: 0, name: '' };
-  var timer = null, seq = 0, onChange = function () {}, verifier = '', topic = '', since = 0, fails = 0;
+  var timer = null, seq = 0, onChange = function () {}, verifier = '', topic = '', fails = 0;
 
   /* ---------- SHA-256 and random strings (crypto.subtle may be missing outside https) ---------- */
   var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -93,7 +93,6 @@ var link = (function () {
     var my = ++seq;
     verifier = randomString(64);
     topic = 'wn1000-' + randomString(24);
-    since = Math.floor(Date.now() / 1000) - 5;
     fails = 0;
     api.until = Date.now() + VALID_MS;
     api.url = PAGE + '#s=' + topic + '&c=' + b64url(sha256(verifier));
@@ -119,7 +118,8 @@ var link = (function () {
 
   // the newest login message on the topic, or null
   function poll() {
-    return xhr('GET', RELAY + topic + '/json?poll=1&since=' + since).then(function (r) {
+    // every topic is new and random, so no time filter: one on the TV's clock could miss the phone's message
+    return xhr('GET', RELAY + topic + '/json?poll=1').then(function (r) {
       if (r.status !== 200) throw new Error('relay HTTP ' + r.status);
       var found = null;
       r.text.split('\n').forEach(function (line) {
@@ -161,8 +161,8 @@ var link = (function () {
           api.name = (p && (p.display_name || p.id)) || '';
           if (api.name) localStorage.setItem('sp_name', api.name); else localStorage.removeItem('sp_name');
         }, function () { /* the name is only for show */ }).then(function () {
-          // tell the phone it worked
-          xhr('POST', RELAY + topic, { 'Content-Type': 'text/plain' }, JSON.stringify({ linked: true, name: api.name })).catch(function () {});
+          // tell the phone it worked (no account name: the relay is public)
+          xhr('POST', RELAY + topic, { 'Content-Type': 'text/plain' }, JSON.stringify({ linked: true })).catch(function () {});
           stop();
           set('linked');
         });

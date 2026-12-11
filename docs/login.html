@@ -128,13 +128,13 @@
       $('send-text').textContent = 'The TV is finishing the link.';
       // wait for the TV to say it worked
       var wait = function () {
-        fetch(RELAY + q.state + '/json?poll=1&since=' + Math.floor(started / 1000 - 5)).then(function (r) { return r.text(); }).then(function (t) {
+        fetch(RELAY + q.state + '/json?poll=1').then(function (r) { return r.text(); }).then(function (t) {
           var done = null;
           t.split('\n').forEach(function (line) {
             try { var m = JSON.parse(JSON.parse(line).message); if (m && m.linked) done = m; } catch (e) { /* not it */ }
           });
           if (done) {
-            $('send-title').textContent = 'Linked' + (done.name ? ': ' + done.name : '');
+            $('send-title').textContent = 'Linked';
             $('send-text').textContent = 'Your music shows on the TV now. You can close this page.';
             sessionStorage.removeItem('wn_link');
           } else if (Date.now() - started < 60000) {

@@ -455,8 +455,10 @@ function accessToken() {
   tokenInFlight = request('POST', 'https://accounts.spotify.com/api/token',
     { 'Content-Type': 'application/x-www-form-urlencoded' }, body).then(function (r) {
     if (r.status !== 200 || !r.json || !r.json.access_token) {
-      var err = new Error(r.json && r.json.error === 'invalid_grant' ? 'login expired' : 'token HTTP ' + r.status);
-      err.relogin = r.json && r.json.error === 'invalid_grant';
+      // invalid_grant: the login was revoked or expired; invalid_client: the household's Spotify app is gone
+      var bad = r.json && (r.json.error === 'invalid_grant' || r.json.error === 'invalid_client');
+      var err = new Error(bad ? 'login expired' : 'token HTTP ' + r.status);
+      err.relogin = bad;
       throw err;
     }
     music.token = r.json.access_token;
@@ -487,10 +489,12 @@ function startSpeaker() {
   if (speaker.state !== 'off' || DEMO) return;
   if (!hasScope('streaming')) {
     speaker.state = 'nologin';
-    log('TV SPEAKER OFF: LINK SPOTIFY AGAIN TO ALLOW SOUND');
+    log('TV SPEAKER OFF: THIS LOGIN CAN\'T PLAY SOUND');
+    relink();
     return;
   }
   speaker.state = 'loading';
+  if (window.Spotify && Spotify.Player) { createPlayer(); return; } // after a new link: the player code is already here
   window.onSpotifyWebPlaybackSDKReady = createPlayer;
   var s = document.createElement('script');
   s.src = 'https://sdk.scdn.co/spotify-player.js';
@@ -501,6 +505,13 @@ function startSpeaker() {
 function speakerFail(msg) {
   speaker.state = 'failed'; speaker.deviceId = null;
   log('TV SPEAKER: ' + msg.toUpperCase());
+}
+
+// a new login (maybe another account): drop the old player, so the next start makes one for it
+function resetSpeaker() {
+  if (speaker.player) { try { speaker.player.disconnect(); } catch (e) { /* already gone */ } }
+  speaker.player = null; speaker.deviceId = null; speaker.state = 'off';
+  speaker.everReady = false; speaker.wasPlayingHere = false; speaker.needsKey = false;
 }
 
 function createPlayer() {
@@ -534,7 +545,7 @@ function createPlayer() {
     if (s && !s.paused && speaker.needsKey) { speaker.needsKey = false; renderMusic(); } // sound is on
   });
   p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TV (' + e.message + ')'); });
-  p.addListener('authentication_error', function (e) { speakerFail('LOGIN REJECTED · LINK SPOTIFY AGAIN'); });
+  p.addListener('authentication_error', function (e) { speakerFail('LOGIN REJECTED'); relink(); });
   p.addListener('account_error', function () { speakerFail('NEEDS SPOTIFY PREMIUM'); });
   p.addListener('playback_error', function (e) { log('TV SPEAKER PLAYBACK ERROR: ' + e.message.toUpperCase()); });
   p.addListener('autoplay_failed', function () { // the TV wants a key press before it plays sound
@@ -592,6 +603,11 @@ function pollMusic(retried) {
       if (music.status !== 'idle') log('AUDIO: NO ACTIVE PLAYBACK');
       music.status = 'idle'; music.item = null; renderMusic(); return;
     }
+    if (r.status === 403) { // dev-mode Spotify apps refuse accounts not listed under User Management
+      log('SPOTIFY: ACCOUNT NOT ALLOWED IN YOUR SPOTIFY APP (USER MANAGEMENT)');
+      relink();
+      return;
+    }
     if (r.status !== 200) throw new Error('player HTTP ' + r.status);
     var j = r.json;
     music.item = j.item; music.device = j.device; music.playing = j.is_playing;
@@ -605,8 +621,7 @@ function pollMusic(retried) {
   }).catch(function (e) {
     if (e.relogin) { // the login was revoked or expired: forget it and show the QR code again
       if (link.stored()) log('SPOTIFY LOGIN EXPIRED · SCAN THE CODE TO LINK AGAIN');
-      link.forget(); music.token = null; music.item = null;
-      askForLink('relogin');
+      relink();
       return;
     }
     if (music.status !== 'error') log('AUDIO LINK FAILURE: ' + e.message);
@@ -654,6 +669,13 @@ function setTrack(text, idle) {
    brings it back; OK makes a new code after it expired or failed. Settings will hold this later (#11). */
 function linkSkipped() { return localStorage.getItem('sp_skip') === '1'; }
 
+// the stored login can't be used: forget it, and show the QR code for a new one
+function relink() {
+  link.forget(); music.token = null; music.item = null;
+  link.stop(); link.state = null; // always a fresh code
+  askForLink('relogin');
+}
+
 function askForLink(why) {
   music.status = why;
   if (!DEMO && !linkSkipped() && (!link.state || link.state === 'linked')) link.start(onLinkChange);
@@ -665,6 +687,7 @@ function onLinkChange(l) {
     log('SPOTIFY LINKED' + (l.name ? ' · ' + l.name.toUpperCase() : ''));
     music.token = l.access.token; music.tokenExp = l.access.exp; music.scope = l.access.scope;
     music.status = 'idle'; music.backoffUntil = 0;
+    resetSpeaker();
     startSpeaker();
     pollMusic();
     return;
@@ -695,6 +718,7 @@ function renderLink() {
   $('music-tag').textContent = skipped ? 'OFF' : 'LINK';
   $('sys-audio').textContent = skipped ? 'NOT LINKED' : l.state === 'linking' ? 'LINKING' : 'NOT LINKED';
   drawWave(null, 0, false);
+  $('track-meta').classList.remove('waiting');
   if (skipped) {
     setTrack('SPOTIFY NOT LINKED', true);
     $('track-meta').textContent = '▼ TO LINK SPOTIFY';
@@ -734,8 +758,9 @@ function linkClock() {
 
 function renderMusic() {
   var tag = $('music-tag'), it = music.item;
-  if (music.status === 'off' || music.status === 'relogin') return renderLink();
+  if (!DEMO && !link.stored()) return renderLink();
   linkView(false);
+  $('track-meta').classList.remove('waiting');
   var msgs = {
     idle: ['NO PLAYBACK', 'START SPOTIFY ON ANY DEVICE', 'IDLE'],
     error: ['AUDIO LINK DOWN', 'CANNOT REACH SPOTIFY · RETRYING', 'ERR']
@@ -766,7 +791,7 @@ function renderMusic() {
 
 function musicTick() {
   var it = music.item;
-  if (music.status === 'off' || music.status === 'relogin') { linkClock(); return; }
+  if (!DEMO && !link.stored()) { linkClock(); return; }
   if (!it || (music.status !== 'playing' && music.status !== 'paused')) return;
   var pos = music.progress + (music.playing ? Date.now() - music.at : 0);
   pos = Math.min(pos, it.duration_ms);
