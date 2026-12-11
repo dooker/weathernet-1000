@@ -347,7 +347,11 @@ function renderSys() {
   var p = state.place;
   $('sys-link').textContent = state.data ? 'OPEN-METEO' : 'OFFLINE';
   $('sys-pos').textContent = p ? places.pos(p.lat, p.lon) : '—';
-  if (state.updatedAt) {
+  if (state.retryAt) { // the last sync failed: say so, and when it tries again
+    var left = Math.max(1, Math.ceil((state.retryAt - Date.now()) / 60000));
+    $('sys-sync').textContent = (navigator.onLine === false ? 'OFFLINE' : 'FAILED') + ' · RETRY ' + left + ' MIN';
+    $('sys-sync').classList.add('stale');
+  } else if (state.updatedAt) {
     var mins = Math.round((Date.now() - state.updatedAt) / 60000);
     $('sys-sync').textContent = mins < 1 ? 'JUST NOW' : mins + ' MIN AGO';
     $('sys-sync').classList.toggle('stale', mins > 45);
@@ -362,13 +366,17 @@ function tick() {
 }
 
 /* ---------- load ---------- */
+// After a failed sync: try again after 1, 2, 5, then every 15 minutes, until one works.
+var RETRY_MIN = [1, 2, 5, 15], LOAD_STUCK_MS = 30000;
 function load() {
-  if (state.loading) { state.again = true; return; } // runs again when the current load ends
-  state.loading = true; state.again = false;
+  // runs again when the current load ends; a load that hangs for 30 s no longer blocks the next ones
+  if (state.loading && Date.now() - state.loadStart < LOAD_STUCK_MS) { state.again = true; return; }
+  var seq = state.loadSeq = (state.loadSeq || 0) + 1;
+  state.loading = true; state.again = false; state.loadStart = Date.now();
   if (!state.data) showStatus('LOCATING', '', true);
   var placeP = state.place ? Promise.resolve(state.place) : locate(), asked = state.place;
   placeP.then(function (p) {
-    if (state.place && state.place !== asked) throw new Error('superseded'); // a new place was picked meanwhile
+    if (seq !== state.loadSeq || (state.place && state.place !== asked)) throw new Error('superseded'); // a newer load or place
     asked = state.place = p;
     $('place').textContent = placeName(p);
     log('POSITION ' + places.label(p).toUpperCase() + (p.approx ? ' [APPROX]' : ''), true);
@@ -381,19 +389,26 @@ function load() {
     if (wait > 0) return new Promise(function (res) { setTimeout(function () { res(data); }, wait); });
     return data;
   }).then(function (data) {
-    if (state.place !== asked) throw new Error('superseded');
+    if (seq !== state.loadSeq || state.place !== asked) throw new Error('superseded');
     state.data = data;
     state.updatedAt = Date.now();
+    state.fails = 0; state.retryAt = 0; clearTimeout(state.retryTimer);
     var c = data.current;
     log('FORECAST RECEIVED. ' + t(c.temperature_2m) + '°C, ' + describe(c.weather_code)[0]);
     render();
     tick();
   }).catch(function (e) {
     if (e.message === 'superseded') return;
-    log('LINK FAILURE: ' + e.message);
+    state.fails = (state.fails || 0) + 1;
+    var mins = RETRY_MIN[Math.min(state.fails, RETRY_MIN.length) - 1];
+    state.retryAt = Date.now() + mins * 60000;
+    clearTimeout(state.retryTimer);
+    state.retryTimer = setTimeout(load, mins * 60000);
+    log('LINK FAILURE: ' + e.message.toUpperCase() + ' · RETRY IN ' + mins + ' MIN');
     if (state.data) { renderSys(); return; } // keep showing the last forecast
-    showStatus('NO SIGNAL', 'Could not reach the weather service (' + e.message + '). Check the TV’s internet connection, then press OK to retry.');
+    showStatus('NO SIGNAL', 'Could not reach the weather service (' + e.message + '). Check the TV’s internet connection. Trying again in ' + mins + ' min, or press OK now.');
   }).then(function () {
+    if (seq !== state.loadSeq) return; // a newer load took over
     state.loading = false;
     if (state.again) { load(); return; }
     if (window.boot) boot.ready(!!state.data); // lift the boot screen once the first load ends
