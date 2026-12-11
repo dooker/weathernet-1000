@@ -713,11 +713,27 @@ function linkView(on) {
   if (p) p.classList.toggle('linking', on);
 }
 
+// W-02's title: the linked Spotify account's name, the way W-01 shows the place
+var nameAsked = false;
+function renderOperator() {
+  var s = link.stored();
+  $('operator').textContent = DEMO ? 'DEMO' : !s ? 'NO UPLINK' : s.name || 'SPOTIFY';
+  if (s && !s.name && !nameAsked && !DEMO) { // a login saved without its name: ask Spotify once
+    nameAsked = true;
+    accessToken().then(function (tok) {
+      return request('GET', 'https://api.spotify.com/v1/me', { Authorization: 'Bearer ' + tok });
+    }).then(function (r) {
+      var n = r.status === 200 && r.json && (r.json.display_name || r.json.id);
+      if (n && link.stored()) { localStorage.setItem('sp_name', n); renderOperator(); }
+    }, function () { /* the name is only for show */ });
+  }
+}
+
 function renderLink() {
+  renderOperator();
   var l = link, skipped = linkSkipped(), relogin = music.status === 'relogin';
   if (l.state === 'no-client') { // no Spotify app was built in at install: nothing to scan
     linkView(false);
-    $('music-tag').textContent = 'N/A';
     $('sys-audio').textContent = 'NO SIGNAL';
     drawWave(null, 0, false);
     $('track-meta').classList.remove('waiting');
@@ -727,7 +743,6 @@ function renderLink() {
     return;
   }
   linkView(!skipped);
-  $('music-tag').textContent = skipped ? 'ZZZ' : 'UPLINK';
   $('sys-audio').textContent = l.state === 'linking' && !skipped ? 'SYNCING' : 'NO SIGNAL';
   drawWave(null, 0, false);
   $('track-meta').classList.remove('waiting');
@@ -769,8 +784,9 @@ function linkClock() {
 }
 
 function renderMusic() {
-  var tag = $('music-tag'), it = music.item;
+  var it = music.item;
   if (!DEMO && !link.stored()) return renderLink();
+  renderOperator();
   linkView(false);
   $('track-meta').classList.remove('waiting');
   var msgs = {
@@ -782,7 +798,6 @@ function renderMusic() {
     setTrack(m[0], true);
     $('track-meta').textContent = m[1];
     $('track-time').textContent = '';
-    tag.textContent = m[2];
     $('sys-audio').textContent = m[2];
     drawWave(null, 0, false);
     return;
@@ -795,7 +810,6 @@ function renderMusic() {
   var why = !here ? '' : speaker.needsKey ? 'PRESS OK TO OPEN THE SPEAKERS' : speaker.state === 'connecting' ? 'SIGNAL LOST · REROUTING' : '';
   if (trk.target !== it.name) setTrack(it.name, false);
   $('track-meta').textContent = [why || where, artistNames(it), album].filter(Boolean).join(' · ');
-  tag.textContent = why ? (speaker.needsKey ? 'OK' : 'LOST') : music.playing ? (onTv() ? 'TRM' : 'AIR') : 'HOLD';
   $('sys-audio').textContent = why ? (speaker.needsKey ? 'PRESS OK' : 'REROUTING') :
     music.playing ? (onTv() ? 'BROADCASTING' : 'ON AIR') : 'HOLDING PATTERN';
   musicTick();

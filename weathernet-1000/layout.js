@@ -44,8 +44,8 @@ var layout = (function () {
     },
     TV: {
       id: 'TV', name: 'Music on this TV', source: 'Spotify (Web API + Web Playback SDK)',
-      title: '<span class="ptitle">MUSIC</span>',
-      tag: '<span id="music-tag" class="ptag">AUD</span>', // app.js shows the playback state here
+      title: '<span id="operator" class="ptitle">NO UPLINK</span>', // the linked Spotify account, like W-01's place
+      tag: '<span class="ptag">AUD</span>',
       body:
         '<div id="track" class="track">—</div>' +
         '<svg id="wave" class="wave" viewBox="0 0 1300 180" preserveAspectRatio="none"></svg>' +

@@ -7,6 +7,12 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
+## Next version, not released yet
+
+- **W-02 is titled with the linked Spotify account,** the way W-01 shows the place: `W-02 DOOKER ··· AUD`.
+  The tag is always `AUD`, like `MET`; the playback state stays in the sidebar's AUDIO row. Without a login
+  the title says `NO UPLINK`. A long place or account name ends in `…`.
+
 ## 1.3.0 (preview), 2026-12-11
 
 Spotify for any household: the login moves from a file in the app package to a QR code on the TV.
