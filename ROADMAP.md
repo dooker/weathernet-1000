@@ -22,19 +22,62 @@ A Settings screen ([#11](https://github.com/dooker/weathernet-1000/issues/11)) l
 
 ## Build order
 
-1. **[Milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1): small fixes and polish.**
-   Long place names (#1), one song title size (#2), "Locating..." (#3), ◀ ▶ for the 7-day card only (#4),
-   the place search's offline state (#5), and the sure fixes for Spotify stopping on the TV (#19):
-   weather retries (#20), the speaker resumes after reconnecting (#21), OK starts blocked sound (#22).
-2. **Spotify login on the TV** (#8), then profiles (#9). This removes the built-in login, the last
-   personal data in the app package.
-3. **Settings screen** (#11), with saved places (#6) and flicker (#10).
-4. **Pages of panels** (#12) and the channel key (#13), then touch (#14).
-5. Any time: buttons in the bottom legend (#17, idea; also solves #7 and helps #14), "Play on TV" from the Smart Remote (#7), more typed text (#15), live changes on the TV (#16), animated weather icons (#18, idea).
+Every open issue is in this list, in the order to build it. Closed ones stay under their release until it
+ships. A new issue goes where it fits (see [Working with issues](#working-with-issues)).
+
+### 1. [Milestone 1.2.0](https://github.com/dooker/weathernet-1000/milestone/1): small fixes and polish
+
+Merged in #23. Left: deploy to the TV, check #21 and #22 there, then tag `v1.2.0`.
+
+- [x] [#1](https://github.com/dooker/weathernet-1000/issues/1) Long place names fit the position popup
+- [x] [#2](https://github.com/dooker/weathernet-1000/issues/2) One size for every song title
+- [x] [#3](https://github.com/dooker/weathernet-1000/issues/3) "Locating..." with animated dots
+- [x] [#4](https://github.com/dooker/weathernet-1000/issues/4) ◀ ▶ moves only the 7-day card
+- [x] [#5](https://github.com/dooker/weathernet-1000/issues/5) The place search's offline state
+- [x] [#20](https://github.com/dooker/weathernet-1000/issues/20) The weather retries sooner after a failed sync
+- [ ] [#21](https://github.com/dooker/weathernet-1000/issues/21) The TV speaker resumes after it reconnects (built, needs the TV check)
+- [ ] [#22](https://github.com/dooker/weathernet-1000/issues/22) OK starts the sound when the TV blocks it (built, needs the TV check)
+- [ ] [#19](https://github.com/dooker/weathernet-1000/issues/19) Spotify stops on the TV after a while (open until the recorder on the TV shows the cause; #20 to #22 are its sure fixes)
+
+### 2. Spotify login on the TV
+
+Removes the built-in login, the last personal data in the app package.
+
+- [ ] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code
+- [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (needs #8)
+
+### 3. Settings screen
+
+- [ ] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen
+- [ ] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings)
+- [ ] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings
+
+### 4. Navigation and more views
+
+Buttons first: they decide how every action is reached, so pages and touch build on them.
+
+- [ ] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (idea)
+- [ ] [#7](https://github.com/dooker/weathernet-1000/issues/7) "Play on TV" from the Samsung Smart Remote (solved by #17)
+- [ ] [#12](https://github.com/dooker/weathernet-1000/issues/12) Pages of panels: room for more views
+- [ ] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views (may become a button in #17)
+- [ ] [#14](https://github.com/dooker/weathernet-1000/issues/14) Swiping and tapping on a tablet or phone (taps the #17 buttons)
+
+### 5. Any time: look and small extras
+
+No order: each stands on its own.
+
+- [ ] [#18](https://github.com/dooker/weathernet-1000/issues/18) Animated dot-matrix weather icons, 90s style (idea)
+- [ ] [#24](https://github.com/dooker/weathernet-1000/issues/24) The app version in the sidebar's dotted area (idea)
+- [ ] [#15](https://github.com/dooker/weathernet-1000/issues/15) Type in the artist line and the place name too
+
+### Dev tools
+
+- [ ] [#16](https://github.com/dooker/weathernet-1000/issues/16) See changes on the TV without building
 
 ## Working with issues
 
 - One issue per piece of work that can ship on its own; the steps are a checklist inside it.
 - Labels: `bug`, `enhancement`, `idea` (not decided yet), `spotify`, `remote` (keys and navigation), `dev-tools`, `needs-check` (built, not checked yet).
+- Every open issue is in the build order. A new one goes into the step it belongs to: next to the issues it builds on or changes, as `needs #n` or `solved by #n` when it depends on one, and into a new step only when it fits none. If it changes the order of what's already there, move those items too. A closed issue gets `[x]`; a step is removed once its release ships.
 - A commit that finishes an issue says so: `Fixes #3`. The issue closes when it reaches `main`.
 - A release gets a milestone with the same name as its version, and its changes go into CHANGELOG.md.

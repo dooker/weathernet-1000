@@ -69,8 +69,9 @@ Every change can be seen on the computer first, without the TV.
 
 ### With Claude Code
 
-`.claude/` holds a project skill, `deploy`, and the dev-server config for [Claude Code](https://claude.com/claude-code).
-With it, Claude runs and checks every change in the local window first, and deploys to the TV only when you ask.
+`.claude/` holds two project skills, `deploy` and `add-issue`, and the dev-server config for [Claude Code](https://claude.com/claude-code).
+With them, Claude runs and checks every change in the local window first, deploys to the TV only when you ask,
+and puts every new issue into the roadmap's build order.
 
 ## Limits
 
@@ -104,7 +105,7 @@ and each release is a git tag (`v1.1.0`). The loader shows the version at the bo
 | `dev/` | Local dev server, small app window, dev-only helpers |
 | `icon-src/` | The app icon's source and render script |
 | `docs/screenshots/` | The pictures in this README, named by version (a new name per update, so no cache shows an old one) |
-| `.claude/` | Claude Code project skill and dev-server config |
+| `.claude/` | Claude Code project skills and dev-server config |
 | `ROADMAP.md`, `CHANGELOG.md` | The plan (the tasks are GitHub issues), and what changed in each version |
 
 ## Credits
