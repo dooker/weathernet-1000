@@ -170,6 +170,10 @@ var places = (function () {
         return '<div class="row' + (i === sel ? ' on' : '') + (r.id ? ' saved' : '') + '"><span class="nm">' + esc(r.name) + '</span>' +
           '<span class="ar">' + esc(r.area) + '</span><span class="ps">' + (inUse ? '● In use' : r.id ? '● Saved' : pos(r.lat, r.lon)) + '</span></div>';
       }).join('');
+      // an area squeezed to a sliver shows only a stray letter: drop it, the name gets the room
+      Array.prototype.forEach.call($('pl-res').querySelectorAll('.ar'), function (el) {
+        if (el.textContent && el.clientWidth < 80 && el.scrollWidth > el.clientWidth) el.style.display = 'none';
+      });
       for (var i = 0; i < keys.length; i++) {
         keys[i].classList.toggle('on', sel < 0 && +keys[i].getAttribute('data-r') === row && +keys[i].getAttribute('data-i') === col);
       }
