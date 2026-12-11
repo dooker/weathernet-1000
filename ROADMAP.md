@@ -73,7 +73,8 @@ No order: each stands on its own.
 - [x] [#24](https://github.com/dooker/weathernet-1000/issues/24) The app version in the sidebar's dotted area (in 1.2.0)
 - [ ] [#29](https://github.com/dooker/weathernet-1000/issues/29) The app version after the title on the loading screen: WEATHERNET 1000 [V1.2.0]
 - [ ] [#31](https://github.com/dooker/weathernet-1000/issues/31) Sidebar badge above the yellow border, full sidebar width
-- [ ] [#15](https://github.com/dooker/weathernet-1000/issues/15) Type in the artist line and the place name too
+- [ ] [#32](https://github.com/dooker/weathernet-1000/issues/32) W-02: source, operator, archive as label rows, narrower wave, Spotify volume in the header (before #15: it reshapes the artist line)
+- [ ] [#15](https://github.com/dooker/weathernet-1000/issues/15) Type in the artist line and the place name too (after #32: the OPERATOR row)
 
 ### Dev tools
 
