@@ -12,6 +12,16 @@ and a Spotify developer app of your own. See "Limits" in the README.
 - **W-02 is titled with the linked Spotify account,** the way W-01 shows the place: `W-02 DOOKER ··· AUD`.
   The tag is always `AUD`, like `MET`; the playback state stays in the sidebar's AUDIO row. Without a login
   the title says `NO UPLINK`. A long place or account name ends in `…`.
+- **W-02 track info as label rows** ([#32](https://github.com/dooker/weathernet-1000/issues/32)): `SOURCE`, `OPERATOR` and
+  `ARCHIVE` under the title instead of one long line; a row with no value is left out. The wave takes the right half
+  and fades in from the left. Idle, error and the glyph screen keep their one-line message.
+- **The ruler in W-02's header shows the playing device's volume** ([#32](https://github.com/dooker/weathernet-1000/issues/32)),
+  with the number by the tag (`72% AUD`). A device that can't report it shows the plain ruler.
+- **The artist and the place type in** ([#15](https://github.com/dooker/weathernet-1000/issues/15)), letter by letter, like the song title.
+- **The badge sits above the sidebar** ([#31](https://github.com/dooker/weathernet-1000/issues/31)), full width; the
+  bordered box starts below it with the 7-day outlook.
+- **The loader shows the version after the title** ([#29](https://github.com/dooker/weathernet-1000/issues/29)): `WEATHERNET 1000 [V1.3.0]`.
+- **A shorter switch-off** ([#33](https://github.com/dooker/weathernet-1000/issues/33)): the CRT closing animation takes 1 second instead of 2.
 
 ## 1.3.0 (preview), 2026-12-11
 

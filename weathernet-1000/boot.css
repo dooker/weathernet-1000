@@ -21,6 +21,7 @@
 .bt-brand svg { width: 42px; height: 42px; flex: none; }
 .bt-brand b { font: 700 28px/1 "Chakra Petch", sans-serif; letter-spacing: .32em; color: var(--ink); text-shadow: 0 0 14px rgba(255, 51, 34, .55); }
 .bt-brand span { display: block; color: var(--mid); font-size: 13px; margin-top: 4px; }
+.bt-brand b small { font-size: 14px; letter-spacing: .2em; margin-left: .4em; } /* [V1.3.0] after the title (#29) */
 .bt-clock { text-align: right; color: var(--mid); font-size: 13px; }
 .bt-clock b { display: block; color: var(--ink); font: 500 20px/1.1 "Chakra Petch", sans-serif; font-variant-numeric: tabular-nums; }
 .bt-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr); gap: 26px; padding-top: 14px; padding-bottom: 14px; min-height: 0; }

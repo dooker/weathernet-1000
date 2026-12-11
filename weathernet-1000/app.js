@@ -166,8 +166,7 @@ function setPlace(p) {
   state.place = p; state.data = null; state.updatedAt = null; state.day = 0;
   car.pinned = false; car.idx = 0;
   state.locatingUntil = Date.now() + 1000 + Math.random() * 1000; // LOCATING shows for a random 1 to 2 s
-  showStatus('LOCATING', '', true);
-  $('place').textContent = placeName(p);
+  showStatus('LOCATING', '', true); // the place name types in once the forecast is in (render)
   log('POSITION SET: ' + placeName(p).toUpperCase());
   load();
 }
@@ -234,7 +233,7 @@ function hideStatus() { clearInterval(statusDots); $('status').classList.add('hi
 function render() {
   var d = state.data, i = state.day, dl = d.daily, cur = d.current, p = state.place;
   hideStatus();
-  $('place').textContent = placeName(p);
+  typeIn($('place'), placeName(p)); // a new place types in (#15)
 
   var code = i === 0 ? cur.weather_code : dl.weather_code[i];
   var isDay = i === 0 ? cur.is_day === 1 : true;
@@ -378,7 +377,6 @@ function load() {
   placeP.then(function (p) {
     if (seq !== state.loadSeq || (state.place && state.place !== asked)) throw new Error('superseded'); // a newer load or place
     asked = state.place = p;
-    $('place').textContent = placeName(p);
     log('POSITION ' + places.label(p).toUpperCase() + (p.approx ? ' [APPROX]' : ''), true);
     if (!state.data && !(state.locatingUntil > Date.now())) showStatus('RECEIVING FORECAST', '', true);
     log('REQUESTING FORECAST FROM OPEN-METEO');
@@ -636,32 +634,62 @@ function artistNames(item) {
 }
 function mmss(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + pad(s % 60); }
 
-// The song title. On a new song the old title goes at once and the new one types in, letter by
-// letter behind a block cursor; the cursor then blinks three times and goes.
-// Status messages (no playback, errors) and the first title after the loader appear at once.
-var trk = { target: '', shown: false, timer: 0 };
-function fitTrack(el, text) { // every title has the same size (style.css .track); a long one ends in …
-  el.textContent = text;
-  el.style.fontSize = '';
-}
-function setTrack(text, idle) {
-  var el = $('track');
-  clearTimeout(trk.timer);
-  trk.target = text;
-  el.classList.toggle('idle', !!idle);
-  if (idle) { el.textContent = text; el.style.fontSize = ''; trk.shown = false; return; }
-  fitTrack(el, text);
-  if (!trk.shown || (window.boot && !boot.done())) { trk.shown = true; return; } // first title: at once
-  function html(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
+// Text that changes types in letter by letter behind a block cursor; the cursor then blinks three
+// times and goes. Used for the song title, the OPERATOR row and W-01's place (#15).
+// now: show it at once. The element's first text, and anything while the loader covers the screen, also come at once.
+function typeIn(el, text, now) {
+  var t = el.wnType || (el.wnType = { text: null, timer: 0 });
+  if (t.text === text && !now) return; // no real change: a typing in progress carries on
+  clearTimeout(t.timer);
+  var first = t.text === null;
+  t.text = text;
+  if (now || first || (window.boot && !boot.done())) { el.textContent = text; return; }
+  function html(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
   var pos = 0;
   function step() {
     var end = pos >= text.length;
     el.innerHTML = html(text.slice(0, pos)) + '<span class="cur' + (end ? ' end' : '') + '">&nbsp;</span>';
-    if (end) { trk.timer = setTimeout(function () { el.textContent = text; }, 1250); return; } // three blinks, then just the text
+    if (end) { t.timer = setTimeout(function () { el.textContent = text; }, 1250); return; } // three blinks, then just the text
     pos++;
-    trk.timer = setTimeout(step, 30 + Math.random() * 30); // about 45 ms a letter, a little uneven
+    t.timer = setTimeout(step, 30 + Math.random() * 30); // about 45 ms a letter, a little uneven
   }
   step();
+}
+
+// The song title. On a new song the old title goes at once and the new one types in.
+// Status messages (no playback, errors) and the first title after them appear at once.
+var trk = { target: '', shown: false };
+function setTrack(text, idle) {
+  var el = $('track');
+  el.classList.toggle('idle', !!idle);
+  typeIn(el, text, idle || !trk.shown);
+  trk.target = text;
+  trk.shown = !idle;
+}
+
+// W-02 while a track is loaded: SOURCE, OPERATOR and ARCHIVE rows left, the wave on the right half (#32).
+// Idle, error and the QR link keep their one-line message instead.
+function rowsView(on) {
+  var p = layout.panel('TV');
+  if (p) p.classList.toggle('rows', on);
+}
+function setRow(id, text, type) { // a row with no value is left out; only `type` rows type in on a change
+  var el = $(id);
+  el.parentNode.classList.toggle('none', !text);
+  typeIn(el, text || '', !type || !text);
+}
+
+// The ruler in W-02's header lights up to the playing device's volume, with the number by the tag (#32).
+// A device that can't report it, nothing playing, or no login: the plain ruler, no number.
+function renderVolume() {
+  var p = layout.panel('TV');
+  if (!p) return;
+  var r = p.querySelector('.ruler'), d = music.device, on = (DEMO || link.stored()) && music.item &&
+    (music.status === 'playing' || music.status === 'paused') && d && d.supports_volume !== false && typeof d.volume_percent === 'number';
+  var fill = r.firstChild || r.appendChild(document.createElement('i'));
+  r.classList.toggle('vol', !!on);
+  fill.style.width = on ? Math.max(0, Math.min(100, d.volume_percent)) + '%' : '0';
+  $('vol-num').textContent = on ? d.volume_percent + '%' : '';
 }
 
 /* ---------- W-02 without a Spotify login: the QR link (link.js, #8) ----------
@@ -731,6 +759,8 @@ function renderOperator() {
 
 function renderLink() {
   renderOperator();
+  rowsView(false);
+  renderVolume();
   var l = link, skipped = linkSkipped(), relogin = music.status === 'relogin';
   if (l.state === 'no-client') { // no Spotify app was built in at install: nothing to scan
     linkView(false);
@@ -787,6 +817,7 @@ function renderMusic() {
   var it = music.item;
   if (!DEMO && !link.stored()) return renderLink();
   renderOperator();
+  renderVolume();
   linkView(false);
   $('track-meta').classList.remove('waiting');
   var msgs = {
@@ -795,6 +826,7 @@ function renderMusic() {
   };
   if (!it || msgs[music.status]) {
     var m = msgs[music.status] || msgs.idle;
+    rowsView(false);
     setTrack(m[0], true);
     $('track-meta').textContent = m[1];
     $('track-time').textContent = '';
@@ -802,14 +834,19 @@ function renderMusic() {
     drawWave(null, 0, false);
     return;
   }
-  var where = onTv() ? 'ON THIS TERMINAL' : music.device ? 'ON ' + music.device.name : '';
+  var where = onTv() ? 'THIS TERMINAL' : music.device ? music.device.name : '';
   var album = it.album ? it.album.name : (it.show ? it.show.publisher : '');
   // why the TV is silent, when we know: it wants a key press, or its connection to Spotify dropped
   var here = onTv() || (speaker.everReady && music.device && music.device.name === PLAYER_NAME);
   if (!here) speaker.needsKey = false;
   var why = !here ? '' : speaker.needsKey ? 'PRESS OK TO OPEN THE SPEAKERS' : speaker.state === 'connecting' ? 'SIGNAL LOST · REROUTING' : '';
+  var p = layout.panel('TV'), fresh = !(p && p.classList.contains('rows')); // rows coming up: all at once
+  rowsView(true);
   if (trk.target !== it.name) setTrack(it.name, false);
-  $('track-meta').textContent = [why || where, artistNames(it), album].filter(Boolean).join(' · ');
+  setRow('row-source', why || where, false);
+  setRow('row-operator', artistNames(it), !fresh);
+  setRow('row-archive', album, false);
+  $('track-meta').textContent = '';
   $('sys-audio').textContent = why ? (speaker.needsKey ? 'PRESS OK' : 'REROUTING') :
     music.playing ? (onTv() ? 'BROADCASTING' : 'ON AIR') : 'HOLDING PATTERN';
   musicTick();
@@ -827,7 +864,9 @@ function musicTick() {
 
 // A wave unique to each track (seeded by its id); the bright part shows how far it has played.
 function drawWave(seedStr, frac, live) {
-  var W = 1300, mid = 90, n = 64, pts = [];
+  var p = layout.panel('TV'), half = !!(p && p.classList.contains('rows')); // the right half next to the rows (#32)
+  var W = half ? 650 : 1300, mid = 90, n = half ? 40 : 64, pts = [];
+  $('wave').setAttribute('viewBox', '0 0 ' + W + ' 180');
   var seed = 0, str = seedStr || 'idle';
   for (var c = 0; c < str.length; c++) seed = (seed * 31 + str.charCodeAt(c)) >>> 0;
   var rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -863,7 +902,7 @@ function demoMusic() {
   var k = Math.floor(Date.now() / 15000) % DEMO_SONGS.length;
   if (!music.item || music.item.id !== DEMO_SONGS[k].id) {
     music.item = DEMO_SONGS[k];
-    music.device = { name: 'Living Room TV' };
+    music.device = { name: 'Living Room TV', volume_percent: 72, supports_volume: true };
     music.playing = true; music.progress = 61000; music.at = Date.now(); music.status = 'playing';
     log('INTERCEPTED: ' + music.item.name + ' — ' + music.item.artists[0].name + ' (DEMO)');
   }
@@ -871,7 +910,7 @@ function demoMusic() {
 }
 
 /* ---------- switch-off: an old CRT closing down, then exit ---------- */
-// The picture squeezes into a bright horizontal line, the line shrinks to a dot, the dot fades: 2 seconds.
+// The picture squeezes into a bright horizontal line, the line shrinks to a dot, the dot fades: 1 second.
 // CSS animations on their own layers (style.css), so the TV scales the picture without redrawing it.
 // Only Back can show it: Home, Exit and power off hide the app before it can draw anything.
 var crt = null;
@@ -886,7 +925,7 @@ function switchOff() {
     quit();
     // Browser preview only (the TV has closed the app by now): bring the picture back.
     setTimeout(function () { document.body.className = ''; crt = null; }, 1200);
-  }, 2000);
+  }, 1000);
 }
 
 // OK while W-02 says PRESS OK FOR SOUND: the key press the TV wanted, so the player may start.

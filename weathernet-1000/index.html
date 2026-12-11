@@ -14,10 +14,13 @@
 <div id="stage" class="theme-classic">
   <div class="scan"></div>
 
-  <!-- left: 7-day carousel + system log -->
-  <aside class="side">
+  <!-- left: the badge on its own, then the bordered sidebar: 7-day carousel, system log, system rows -->
+  <div class="side-col">
+  <div class="side-badge">
     <div class="badge"><span class="b1">WEATHER</span><span class="b2">NET</span></div>
     <div class="badge-num"><span>1</span><span>0</span><span>0</span><span>0</span></div>
+  </div>
+  <aside class="side">
     <div class="carousel">
       <div class="car-h"><span>7-DAY OUTLOOK</span><span id="car-idx"></span></div>
       <div id="car-card" class="car-card"></div>
@@ -32,6 +35,7 @@
     </div>
     <div class="grille"></div>
   </aside>
+  </div>
 
   <!-- right side: the view panels (MET, TV) are built by layout.js from its SLOTS / VIEWS / LAYOUT data -->
 
@@ -44,7 +48,7 @@
       <header class="bt-head">
         <div class="bt-brand">
           <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#ff3322" stroke-width="2"/><circle cx="24" cy="24" r="14" fill="none" stroke="#6e1610" stroke-width="1.5"/><path d="M24 7 38 33H10Z" fill="none" stroke="#ff3322" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="25" r="4" fill="#ff3322"/><circle cx="24" cy="25" r="1.6" fill="#ffe2dc"/></svg>
-          <div><b>WEATHERNET 1000</b><span>Global weather detection network</span></div>
+          <div><b id="bt-title">WEATHERNET 1000</b><span>Global weather detection network</span></div>
         </div>
         <div class="bt-clock"><b id="bt-clk">00:00:00</b><span id="bt-phase">Cold front</span></div>
       </header>

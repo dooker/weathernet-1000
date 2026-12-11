@@ -1,12 +1,12 @@
 /* Screen structure of the WeatherNet 1000 console (1920x1080 stage).
 
-   ┌──────────┬───────────────────────────────────────────┐
-   │ SIDEBAR  │ slot W-01 ── view MET  (weather)          │
-   │ badge    │                                           │
-   │ 7-day    ├───────────────────────────────────────────┤
-   │ log      │ slot W-02 ── view TV   (Spotify on the TV)│
-   │ sys      │                                           │
-   └──────────┴───────────────────────────────────────────┘
+    badge     ┌───────────────────────────────────────────┐
+   ┌──────────┐│ slot W-01 ── view MET  (weather)          │
+   │ SIDEBAR  ││                                           │
+   │ 7-day    │├───────────────────────────────────────────┤
+   │ log      ││ slot W-02 ── view TV   (Spotify on the TV)│
+   │ sys      ││                                           │
+   └──────────┘└───────────────────────────────────────────┘
 
    - SIDEBAR: fixed on the left. Its markup stays in index.html; it is listed here so the whole screen is in one place.
    - SLOTS:   the places on the right that hold a view, top and bottom.
@@ -19,7 +19,8 @@
 var layout = (function () {
   var SIDEBAR = {
     id: 'SIDE', x: 36, y: 36, w: 400, h: 1008,
-    parts: ['badge', '7-day outlook', 'log', 'system rows (LINK, POS, SYNC, AUDIO)', 'grille']
+    badge: 'above the bordered box, full width (#31)',
+    parts: ['7-day outlook', 'log', 'system rows (LINK, POS, SYNC, AUDIO)', 'grille']
   };
 
   var SLOTS = [
@@ -45,10 +46,17 @@ var layout = (function () {
     TV: {
       id: 'TV', name: 'Music on this TV', source: 'Spotify (Web API + Web Playback SDK)',
       title: '<span id="operator" class="ptitle">NO UPLINK</span>', // the linked Spotify account, like W-01's place
-      tag: '<span class="ptag">AUD</span>',
+      tag: '<span id="vol-num" class="pvol"></span><span class="ptag">AUD</span>', // the playing device's volume (#32)
       body:
         '<div id="track" class="track">—</div>' +
-        '<svg id="wave" class="wave" viewBox="0 0 1300 180" preserveAspectRatio="none"></svg>' +
+        '<div class="music-mid">' + // track info as label rows on the left, the wave on the right (#32)
+          '<div class="trows">' +
+            '<div class="trow"><span>SOURCE</span><span id="row-source"></span></div>' +
+            '<div class="trow"><span>OPERATOR</span><span id="row-operator"></span></div>' +
+            '<div class="trow"><span>ARCHIVE</span><span id="row-archive"></span></div>' +
+          '</div>' +
+          '<svg id="wave" class="wave" viewBox="0 0 1300 180" preserveAspectRatio="none"></svg>' +
+        '</div>' +
         '<div id="link-steps" class="link-steps"></div><div id="link-qr" class="link-qr"></div>' + // the QR link (#8)
         '<div class="music-foot"><div id="track-meta" class="track-meta"></div><div id="track-time" class="track-time"></div></div>'
     }
