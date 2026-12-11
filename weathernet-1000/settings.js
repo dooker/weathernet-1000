@@ -11,7 +11,7 @@
 'use strict';
 var settings = (function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  var wrap = null, stack = [], confirm = null, pressing = false;
+  var wrap = null, stack = [], confirm = null, pressing = false, openedAt = 0;
   function top() { return stack[stack.length - 1]; }
 
   function placeText() { return state.place ? placeName(state.place) : 'NOT SET'; }
@@ -46,7 +46,7 @@ var settings = (function () {
         { id: 'aud', label: 'AUDIO', value: accountText(), go: true, run: function () { go('audio'); },
           info: 'THE SPOTIFY UPLINK: WHICH ACCOUNT THIS TERMINAL LISTENS TO, SWITCH IT, UNLINK IT, OR RUN SILENT.' },
         { id: 'dsp', label: 'DISPLAY', value: display.theme().name, go: true, run: function () { go('display'); },
-          info: 'THE THEME: COLOURS, LETTERING, FRAMES AND VOICE. AND THE SCREEN\'S OCCASIONAL FLICKER.' },
+          info: 'THE THEME: COLOURS, LETTERING, FRAMES AND VOICE. AND THE SCREEN\'S FLICKER AND GLITCHES.' },
         { id: 'back', label: '◀ BACK', info: 'BACK TO THE CONSOLE.', run: close }
       ];
     } },
@@ -74,7 +74,7 @@ var settings = (function () {
           run: function () { setPlace(places.save(p)); back(); } },
         { id: 'rm', label: 'REMOVE', off: used, confirm: 'REMOVE ' + p.name.toUpperCase() + ' FROM THE SAVED PLACES?',
           info: used ? 'THE PLACE IN USE STAYS. USE ANOTHER PLACE FIRST, THEN REMOVE THIS ONE.' : 'FORGETS ' + p.name.toUpperCase() + ' ON THIS TERMINAL.',
-          run: function () { places.remove(p.id); log('PLACE REMOVED: ' + p.name.toUpperCase()); back(); } },
+          run: function () { if (places.remove(p.id)) log('PLACE REMOVED: ' + p.name.toUpperCase()); back(); } },
         { id: 'back', label: '◀ BACK', info: 'BACK TO PLACES.', run: back }
       ];
     } },
@@ -110,7 +110,7 @@ var settings = (function () {
         { id: 'theme', label: 'THEME', value: display.theme().name, go: true, run: function () { go('theme'); },
           info: 'FOUR LOOKS FOR THE WHOLE TERMINAL, THE LOADER INCLUDED. KEPT ON THIS TERMINAL.' },
         { id: 'flick', label: 'SCREEN FLICKER', value: f ? 'ON' : 'OFF', run: function () { display.setFlicker(!f); },
-          info: f ? 'NOW AND THEN THE PICTURE DIMS FOR A MOMENT, LIKE AN OLD TUBE. OK TURNS IT OFF.' : 'A STEADY PICTURE. OK BRINGS THE OCCASIONAL FLICKER BACK.' },
+          info: f ? 'LIKE AN OLD TUBE: A BAND ROLLS DOWN, THE PICTURE STUTTERS NOW AND THEN, AND NOW AND THEN IT GLITCHES. OK TURNS IT ALL OFF.' : 'A STEADY PICTURE. OK BRINGS THE FLICKER AND THE GLITCHES BACK.' },
         { id: 'back', label: '◀ BACK', info: 'BACK TO SETTINGS.', run: back }
       ];
     } },
@@ -182,7 +182,7 @@ var settings = (function () {
     var el = wrap.querySelector('.set-row.on');
     if (el) el.classList.add('hit');
     pressing = true;
-    setTimeout(function () { pressing = false; r.run(); paint(); }, 150); // the press shows, then the row runs
+    setTimeout(function () { pressing = false; if (wrap) { r.run(); paint(); } }, 150); // the press shows, then the row runs
   }
   function move(d) {
     confirm = null;
@@ -194,7 +194,7 @@ var settings = (function () {
 
   function open() {
     if (wrap) return;
-    stack = [{ page: 'main', sel: 0 }]; confirm = null;
+    stack = [{ page: 'main', sel: 0 }]; confirm = null; openedAt = Date.now();
     wrap = document.createElement('div');
     wrap.className = 'pl set';
     wrap.innerHTML =
@@ -227,6 +227,8 @@ var settings = (function () {
     var k = e.keyCode;
     if (k === 415 || k === 19 || k === 10252) return; // the Play keys still work
     e.stopImmediatePropagation(); e.preventDefault();
+    // one row at a time: keys wait while a press runs, and a held OK from the SETTINGS button doesn't run a row
+    if (pressing || Date.now() - openedAt < 400) return;
     if (k === 38) move(-1);
     else if (k === 40) move(1);
     else if (k === 13 || k === 39) run();

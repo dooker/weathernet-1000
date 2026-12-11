@@ -388,7 +388,7 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
   0% { opacity: .34; } 12% { opacity: .04; } 24% { opacity: .26; } 36% { opacity: 0; }
   52% { opacity: .18; } 64% { opacity: .02; } 80% { opacity: .1; } 100% { opacity: 0; }
 }
-.roll { position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 31; pointer-events: none;
+.roll { position: absolute; left: 0; right: 0; top: 0; height: 240px; z-index: 19; /* under the loader (20) */ pointer-events: none;
   background: linear-gradient(180deg, transparent, rgba(0,0,0,.22) 45%, rgba(0,0,0,.22) 55%, transparent);
   transform: translateY(-240px); animation: roll 9s linear infinite; will-change: transform; }
 @keyframes roll { from { transform: translateY(-240px); } to { transform: translateY(1080px); } }

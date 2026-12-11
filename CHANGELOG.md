@@ -46,7 +46,7 @@ and a Spotify developer app of your own. See "Limits" in the README.
   - **DISPLAY › THEME** ([#25](https://github.com/dooker/weathernet-1000/issues/25)): four looks for the whole app, the
     loader included, kept on the TV and there from the first frame:
     - **CLASSIC:** today's look, the default.
-    - **SENTINEL:** all red, white-hot readings, hard glow, targeting frames; a machine voice in the loader.
+    - **SENTINEL:** red frames, yellow readings, hard glow, targeting frames; a machine voice in the loader.
     - **BUNKER:** green phosphor, rounded screens, heavier scanlines; a cheerful shelter voice.
     - **BBS:** yellow DOS lettering, double-line boxes, `C:\>` in the log; a modem voice (`CONNECT 2400`).
 

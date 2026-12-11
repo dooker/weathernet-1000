@@ -97,7 +97,8 @@ var display = (function () {
     ['noise', 'disp', 'c1', 'c2', 'o1', 'o2', 'blur', 'nudge'].forEach(function (k) { gx[k] = document.getElementById('gl-' + k); });
     glitchLater(rand(25000, 70000));
   }
-  function glitchLater(ms) { setTimeout(glitchBurst, ms); }
+  var bursting = false;
+  function glitchLater(ms) { setTimeout(function () { glitchBurst(false); }, ms); }
   // k is this frame's strength, 0 to 1. The split colours are the theme's two tones.
   function glitchFrame(k) {
     var split = rand(3, 12) * k;
@@ -112,18 +113,21 @@ var display = (function () {
     stage.classList.add('glitching');
   }
   function glitchClear() { stage.classList.remove('glitching'); }
-  function glitchBurst() {
+  function glitchBurst(byHand) { // byHand: display.glitch(), one burst outside the timer
+    if (bursting) return byHand || glitchLater(rand(25000, 70000));
     var quiet = !flick || !stage || document.hidden || (window.boot && !boot.done()) ||
       document.body.classList.contains('crt-off') ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (quiet) return glitchLater(rand(25000, 70000));
+    if (quiet) return byHand || glitchLater(rand(25000, 70000));
     var css = getComputedStyle(document.documentElement);
     gx.c1.setAttribute('flood-color', css.getPropertyValue('--ink').trim() || '#ff3322');
     gx.c2.setAttribute('flood-color', css.getPropertyValue('--lit').trim() || '#ffe2a3');
     var frames = Math.floor(rand(7, 13)), i = 0;
+    bursting = true;
     (function step() {
       if (i === frames) {
-        glitchClear();
+        glitchClear(); bursting = false;
+        if (byHand) return;
         // now and then it stutters and hits a second time straight away
         return glitchLater(Math.random() < 0.25 ? rand(250, 700) : rand(25000, 70000));
       }
@@ -197,7 +201,7 @@ var display = (function () {
     setTheme: setTheme,
     flicker: function () { return flick; },
     setFlicker: setFlicker,
-    glitch: function () { if (gx) glitchBurst(); }, // for trying it out (DevTools)
+    glitch: function () { if (gx) glitchBurst(true); }, // for trying it out (DevTools)
     voice: voice
   };
 })();
