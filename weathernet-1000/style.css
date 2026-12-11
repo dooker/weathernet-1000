@@ -83,6 +83,14 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 .grille {
   height: 80px; margin: 0 -22px; border-top: 2px solid var(--lit);
   background: radial-gradient(circle, rgba(255, 51, 34, .45) 1.2px, transparent 1.6px) 0 0 / 7px 7px, #100202;
+  position: relative; overflow: hidden;
+}
+/* app version over the grille (#24, app.js versionLabel): the place name's font, dimmed. Colours come from the theme. */
+.grille .ver {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; /* not inset: Tizen 6 browsers don't know it */
+  display: flex; align-items: center; justify-content: center;
+  padding-left: 9px; /* balances the letter-spacing after the last letter, so the text is centred */
+  font-size: 24px; letter-spacing: 9px; color: var(--ink); opacity: .6; text-shadow: var(--glow);
 }
 
 /* ---------- panels ---------- */
