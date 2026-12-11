@@ -5,7 +5,7 @@ a boot sequence, and a CRT switch-off when you leave.
 
 > **Status: preview, version 1.1.0.** It runs every day on the author's TV, but it is not ready for
 > everyone yet. Installing it takes Samsung's developer tools and Developer Mode on the TV, and music
-> needs a Spotify developer app of your own. See [Limits](#limits) and [TODO.md](TODO.md).
+> needs a Spotify developer app of your own. See [Limits](#limits), the [issues](https://github.com/dooker/weathernet-1000/issues) and the [roadmap](ROADMAP.md).
 
 ![The console: today's weather, a 24-hour trace, the 7-day outlook and what Spotify is playing](docs/screenshots/console.jpg)
 
@@ -78,15 +78,15 @@ What doesn't work yet, or works only for the author's setup:
 
 - **Spotify login is built into the app package.** Each household needs its own Spotify developer app,
   and a Spotify app in development mode plays only for the accounts you add to its user list.
-  A login on the TV with a QR code is planned (TODO item 2).
+  A login on the TV with a QR code is planned ([#8](https://github.com/dooker/weathernet-1000/issues/8)).
 - **Developer install only.** The app isn't in Samsung's app store. It is signed with your own certificate,
   so it installs only on TVs that certificate lists.
 - **Tested on one TV:** a 1920×1080 Samsung TV with Tizen 6+ and the Samsung Smart Remote. Other models
-  may differ. The Smart Remote has no Play key, so "Play on TV" can't be reached from it yet (TODO item 8).
+  may differ. The Smart Remote has no Play key, so "Play on TV" can't be reached from it yet ([#7](https://github.com/dooker/weathernet-1000/issues/7)).
 - **Weather:** English texts and metric units. The position estimate from the internet address can be a town off.
   Street search allows one request a second (OpenStreetMap's rule).
 - **One screen of views:** weather and music only. More views, and the channel key to switch them, are planned
-  (TODO items 3 and 10).
+  ([#12](https://github.com/dooker/weathernet-1000/issues/12), [#13](https://github.com/dooker/weathernet-1000/issues/13)).
 
 ## Versions
 
@@ -105,7 +105,7 @@ and each release is a git tag (`v1.1.0`). The loader shows the version at the bo
 | `icon-src/` | The app icon's source and render script |
 | `docs/screenshots/` | The pictures in this README |
 | `.claude/` | Claude Code project skill and dev-server config |
-| `TODO.md`, `CHANGELOG.md` | What's next, and what changed in each version |
+| `ROADMAP.md`, `CHANGELOG.md` | The plan (the tasks are GitHub issues), and what changed in each version |
 
 ## Credits
 
