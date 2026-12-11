@@ -481,7 +481,7 @@ function accessToken() {
 // takes the sound to the TV: the 'ready' listener moves playback here (decided 2026-12-10).
 // A local dev copy (dev/client.js) doesn't, so running it never pulls the music off the TV.
 var DEV = window.WN_DEV || null;
-var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound };
+var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound, everReady: false, wasPlayingHere: false, needsKey: false };
 var PLAYER_NAME = DEV ? 'WeatherNet 1000 (dev)' : 'WeatherNet 1000'; // how Spotify lists this player
 localStorage.removeItem('sp_tv_at'); // no longer used
 
@@ -516,16 +516,36 @@ function createPlayer() {
     }
   });
   p.addListener('ready', function (e) {
-    speaker.state = 'ready'; speaker.deviceId = e.device_id;
-    log('TV SPEAKER READY · PICK "' + PLAYER_NAME.toUpperCase() + '" IN SPOTIFY OR PRESS PLAY');
-    if (speaker.wantPlay) playHere();
+    var back = speaker.everReady;
+    speaker.state = 'ready'; speaker.deviceId = e.device_id; speaker.everReady = true;
+    if (!back) {
+      log('TV SPEAKER READY · PICK "' + PLAYER_NAME.toUpperCase() + '" IN SPOTIFY OR PRESS PLAY');
+      if (speaker.wantPlay) playHere();
+    } else if (speaker.wasPlayingHere) { // the connection came back while the music was on this TV
+      speaker.wasPlayingHere = false;
+      log('TV SPEAKER BACK · RESUMING');
+      moveHere();
+    } else log('TV SPEAKER BACK');
+    renderMusic();
   });
-  p.addListener('not_ready', function () { speaker.state = 'connecting'; speaker.deviceId = null; log('TV SPEAKER OFFLINE · RECONNECTING'); });
+  p.addListener('not_ready', function () {
+    speaker.wasPlayingHere = onTv() && music.playing; // a pause by the viewer is not resumed
+    speaker.state = 'connecting'; speaker.deviceId = null;
+    log('TV SPEAKER OFFLINE · RECONNECTING');
+    renderMusic();
+  });
+  p.addListener('player_state_changed', function (s) {
+    if (s && !s.paused && speaker.needsKey) { speaker.needsKey = false; renderMusic(); } // sound is on
+  });
   p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TV (' + e.message + ')'); });
   p.addListener('authentication_error', function (e) { speakerFail('LOGIN REJECTED · RUN SPOTIFY_AUTH.PY AGAIN'); });
   p.addListener('account_error', function () { speakerFail('NEEDS SPOTIFY PREMIUM'); });
   p.addListener('playback_error', function (e) { log('TV SPEAKER PLAYBACK ERROR: ' + e.message.toUpperCase()); });
-  p.addListener('autoplay_failed', function () { log('TV SPEAKER: PRESS PLAY ON THE REMOTE TO START SOUND'); });
+  p.addListener('autoplay_failed', function () { // the TV wants a key press before it plays sound
+    speaker.needsKey = true;
+    log('TV SPEAKER: PRESS OK FOR SOUND');
+    renderMusic();
+  });
   speaker.player = p;
   speaker.state = 'connecting';
   p.connect().then(function (ok) { if (!ok) speakerFail('COULD NOT CONNECT'); });
@@ -543,6 +563,13 @@ function playHere() {
   speaker.wantPlay = false;
   if (speaker.player.activateElement) speaker.player.activateElement();
   if (onTv()) { speaker.player.togglePlay(); return; }
+  moveHere();
+}
+
+// Moves Spotify playback to this TV and starts it. Never pauses, unlike the Play key.
+function moveHere() {
+  if (DEMO || !speaker.deviceId) return;
+  if (window.boot && !boot.done()) { boot.after(moveHere); return; }
   log('MOVING PLAYBACK TO TV');
   accessToken().then(function (tok) {
     return request('PUT', 'https://api.spotify.com/v1/me/player',
@@ -641,10 +668,15 @@ function renderMusic() {
   }
   var where = onTv() ? 'ON THIS TV' : music.device ? 'ON ' + music.device.name : '';
   var album = it.album ? it.album.name : (it.show ? it.show.publisher : '');
+  // why the TV is silent, when we know: it wants a key press, or its connection to Spotify dropped
+  var here = onTv() || (speaker.everReady && music.device && music.device.name === PLAYER_NAME);
+  if (!here) speaker.needsKey = false;
+  var why = !here ? '' : speaker.needsKey ? 'PRESS OK FOR SOUND' : speaker.state === 'connecting' ? 'CONNECTION LOST · RECONNECTING' : '';
   if (trk.target !== it.name) setTrack(it.name, false);
-  $('track-meta').textContent = [where, artistNames(it), album].filter(Boolean).join(' · ');
-  tag.textContent = music.playing ? (onTv() ? 'TV' : 'AUD') : 'PAUSED';
-  $('sys-audio').textContent = music.playing ? (onTv() ? 'PLAYING ON TV' : 'PLAYING') : 'PAUSED';
+  $('track-meta').textContent = [why || where, artistNames(it), album].filter(Boolean).join(' · ');
+  tag.textContent = why ? (speaker.needsKey ? 'OK' : 'LOST') : music.playing ? (onTv() ? 'TV' : 'AUD') : 'PAUSED';
+  $('sys-audio').textContent = why ? (speaker.needsKey ? 'PRESS OK' : 'RECONNECTING') :
+    music.playing ? (onTv() ? 'PLAYING ON TV' : 'PLAYING') : 'PAUSED';
   musicTick();
 }
 
@@ -721,6 +753,18 @@ function switchOff() {
   }, 2000);
 }
 
+// OK while W-02 says PRESS OK FOR SOUND: the key press the TV wanted, so the player may start.
+function soundOn() {
+  speaker.needsKey = false;
+  var p = speaker.player;
+  if (!p) return;
+  if (p.activateElement) p.activateElement();
+  log('SOUND ON');
+  if (onTv()) p.resume().then(function () { setTimeout(pollMusic, 1000); });
+  else moveHere();
+  renderMusic();
+}
+
 function stepCard(dir) {
   if (!state.data) return;
   var n = state.data.daily.time.length, next = car.idx + dir;
@@ -738,7 +782,7 @@ document.addEventListener('keydown', function (e) {
   switch (e.keyCode) {
     case 37: stepCard(-1); break;                                                        // left: 7-day card back
     case 39: stepCard(1); break;                                                         // right: 7-day card forward
-    case 13: log('MANUAL REFRESH'); load(); break;                                       // OK
+    case 13: if (speaker.needsKey) { soundOn(); break; } log('MANUAL REFRESH'); load(); break; // OK
     case 38: openPlaces(); break;                                                        // up: set position
     case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause
     case 10009:                                                                          // Back
