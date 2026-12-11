@@ -37,6 +37,7 @@ ships. A new issue goes where it fits (see [Working with issues](#working-with-i
 Removes the built-in login, the last personal data in the app package.
 
 - [x] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code (released in 1.3.0)
+- [ ] [#38](https://github.com/dooker/weathernet-1000/issues/38) A new Spotify account can be added: say clearly when it isn't on the roster (bug in #8's login; before #9, which adds more accounts)
 - [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (needs #8)
 
 ### 3. Settings screen
