@@ -65,7 +65,14 @@ Buttons first: they decide how every action is reached, so pages and touch build
 - [ ] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views (may become a button in #17)
 - [ ] [#14](https://github.com/dooker/weathernet-1000/issues/14) Swiping and tapping on a tablet or phone (taps the #17 buttons)
 
-### 5. Any time: look and small extras
+### 5. Laptop app
+
+The same console on a laptop. Comes after the Spotify login (#8), so no personal login is packaged, and after
+the buttons (#17), so a mouse can press everything.
+
+- [ ] [#26](https://github.com/dooker/weathernet-1000/issues/26) Run the app on a laptop: a desktop version you start with a double-click (needs #8)
+
+### 6. Any time: look and small extras
 
 No order: each stands on its own.
 
