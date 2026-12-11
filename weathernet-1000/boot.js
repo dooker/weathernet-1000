@@ -5,6 +5,14 @@
 var boot = (function () {
   var $ = function (id) { return document.getElementById(id); };
   var root = $('boot');
+  // the app version after the title, from the footer's bt-ver (deploy.sh keeps it equal to config.xml)
+  (function () {
+    var v = $('bt-ver'), ver = v ? v.textContent.trim() : '';
+    if (!ver) return;
+    var s = document.createElement('small');
+    s.textContent = '[V' + ver + ']';
+    $('bt-title').appendChild(s);
+  })();
   // WN_DEV_FASTBOOT: set by the dev server's live reload only (dev/client.js); never on the TV.
   var fast = !!window.WN_DEV_FASTBOOT;
   var reduce = fast || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
