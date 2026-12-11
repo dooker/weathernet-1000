@@ -29,11 +29,11 @@ A Settings screen ([#11](https://github.com/dooker/weathernet-1000/issues/11)) l
    personal data in the app package.
 3. **Settings screen** (#11), with saved places (#6) and flicker (#10).
 4. **Pages of panels** (#12) and the channel key (#13), then touch (#14).
-5. Any time: "Play on TV" from the Smart Remote (#7), more typed text (#15), live changes on the TV (#16).
+5. Any time: buttons in the bottom legend (#17, idea; also solves #7 and helps #14), "Play on TV" from the Smart Remote (#7), more typed text (#15), live changes on the TV (#16).
 
 ## Working with issues
 
 - One issue per piece of work that can ship on its own; the steps are a checklist inside it.
-- Labels: `bug`, `enhancement`, `spotify`, `remote` (keys and navigation), `dev-tools`, `needs-check` (built, not checked yet).
+- Labels: `bug`, `enhancement`, `idea` (not decided yet), `spotify`, `remote` (keys and navigation), `dev-tools`, `needs-check` (built, not checked yet).
 - A commit that finishes an issue says so: `Fixes #3`. The issue closes when it reaches `main`.
 - A release gets a milestone with the same name as its version, and its changes go into CHANGELOG.md.
