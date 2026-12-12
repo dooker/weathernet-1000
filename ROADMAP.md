@@ -56,6 +56,7 @@ Buttons first: they decide how every action is reached, so pages and touch build
 
 - [x] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (next version)
 - [x] [#7](https://github.com/dooker/weathernet-1000/issues/7) "Play on TV" from the Samsung Smart Remote (solved by #17: PLAY ON TERMINAL; next version)
+- [ ] [#40](https://github.com/dooker/weathernet-1000/issues/40) Buttons and controls are easy to see from the sofa: bigger, brighter or both (restyles #17's row; before #14, which taps them)
 - [ ] [#12](https://github.com/dooker/weathernet-1000/issues/12) Pages of panels: room for more views
 - [ ] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views (may become a button in #17)
 - [ ] [#14](https://github.com/dooker/weathernet-1000/issues/14) Swiping and tapping on a tablet or phone (taps the #17 buttons)
