@@ -669,6 +669,7 @@ function pollMusic(retried) {
     if (r.status !== 200) throw new Error('player HTTP ' + r.status);
     var j = r.json;
     music.item = j.item; music.device = j.device; music.playing = j.is_playing;
+    music.context = j.context; music.shuffle = j.shuffle_state; music.repeat = j.repeat_state; // for W-02 at full height
     music.progress = j.progress_ms || 0; music.at = Date.now();
     music.status = j.is_playing ? 'playing' : 'paused';
     if (j.item.id !== music.lastId) {
@@ -845,8 +846,9 @@ function renderLink() {
   var title = relogin ? 'UPLINK LOST' : say('uplink', 'UPLINK SPOTIFY'); // UPLINK LOST: the login expired or was removed in Spotify
   if (trk.target !== title || $('track').classList.contains('idle')) setTrack(title, false);
   var live = l.state === 'waiting' || l.state === 'relay-down' || l.state === 'linking';
-  var box = $('link-qr');
-  if (live && box.getAttribute('data-url') !== l.url) { box.innerHTML = qr.svg(l.url); box.setAttribute('data-url', l.url); }
+  // The phone page takes the TV's theme (&t=, docs/login.html): a theme change draws a new glyph.
+  var box = $('link-qr'), url = l.url + (window.display ? '&t=' + display.theme().id : '');
+  if (live && box.getAttribute('data-url') !== url) { box.innerHTML = qr.svg(url); box.setAttribute('data-url', url); }
   box.classList.toggle('stale', !live);
   box.setAttribute('data-note', l.state === 'expired' ? 'DECAYED' : l.state === 'failed' ? 'FRIED' : '');
   $('link-steps').innerHTML = say('steps', ['SCAN THE GLYPH WITH YOUR HANDHELD', 'AUTHENTICATE WITH SPOTIFY COMMAND', 'AUDIO FEED MATERIALISES HERE'])
@@ -906,7 +908,51 @@ function renderMusic() {
   $('track-meta').textContent = '';
   $('sys-audio').textContent = why ? (speaker.needsKey ? 'PRESS OK' : 'REROUTING') :
     music.playing ? (onTv() ? 'BROADCASTING' : 'ON AIR') : 'HOLDING PATTERN';
+  renderAudFull(it);
   musicTick();
+}
+
+/* ---------- W-02 at full height (▲, channels.js): the cover, the track's details and what plays next ----------
+   The cover is cover.js. The details come with each poll; the queue is asked for only at full height, once a track. */
+var CONTEXTS = { playlist: 'PLAYLIST', album: 'ALBUM', artist: 'ARTIST', show: 'PODCAST', collection: 'LIKED SONGS' };
+function audFull() { var p = layout.panel('TV'); return !!p && p.classList.contains('full'); }
+function renderAudFull(it) {
+  if (window.cover) cover.show(it, music.playing);
+  if (!audFull()) return;
+  var al = it.album || {}, rows = [], d = music.device || {};
+  var ctx = music.context ? CONTEXTS[music.context.type] || (/:collection$/.test(music.context.uri || '') ? 'LIKED SONGS' : '') : '';
+  if (al.release_date) rows.push(['RELEASED', al.release_date.slice(0, 4) + (al.album_type ? ' · ' + al.album_type.toUpperCase() : '')]);
+  if (it.track_number) rows.push(['TRACK', it.track_number + (al.total_tracks ? ' / ' + al.total_tracks : '') + (it.explicit ? ' · EXPLICIT' : '')]);
+  if (it.release_date && !al.release_date) rows.push(['AIRED', it.release_date]); // a podcast episode
+  rows.push(['LENGTH', mmss(it.duration_ms)]);
+  if (ctx) rows.push(['FROM', ctx]);
+  if (music.shuffle != null) rows.push(['SHUFFLE', music.shuffle ? 'ON' : 'OFF']);
+  if (music.repeat) rows.push(['REPEAT', { off: 'OFF', track: 'THIS TRACK', context: 'ALL' }[music.repeat] || 'OFF']);
+  if (d.type || d.volume_percent != null) rows.push(['DEVICE', [d.type ? d.type.toUpperCase() : '', d.volume_percent != null ? d.volume_percent + ' %' : ''].filter(Boolean).join(' · ')]);
+  if (typeof it.popularity === 'number') {
+    var cells = '', on = Math.round(it.popularity / 10);
+    for (var c = 0; c < 10; c++) cells += '<i' + (c < on ? ' class="on"' : '') + '></i>';
+    rows.push(['HEAT', '<span class="lv-bar">' + cells + '</span> ' + it.popularity]);
+  }
+  $('aud-info').innerHTML = rows.map(function (r) { return '<div class="lv-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('');
+  if (music.queueFor !== it.id) loadQueue(it.id);
+  var q = music.queue || [];
+  $('aud-next').innerHTML = !q.length ? '<div><span>' + (music.queueFor === it.id ? 'NOTHING QUEUED' : 'SCANNING THE QUEUE') + '</span></div>' :
+    q.slice(0, 6).map(function (x, i) {
+      return '<div><b>' + (i + 1) + '</b><span>' + escHtml(x.name + ' · ' + artistNames(x)) + '</span></div>';
+    }).join('');
+}
+function escHtml(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function loadQueue(id) {
+  music.queueFor = id; music.queue = null;
+  if (DEMO) { music.queue = DEMO_SONGS.filter(function (x) { return x.id !== id; }); return; }
+  accessToken().then(function (tok) {
+    return request('GET', 'https://api.spotify.com/v1/me/player/queue', { Authorization: 'Bearer ' + tok });
+  }).then(function (r) {
+    if (music.queueFor !== id) return;
+    music.queue = r.status === 200 && r.json && r.json.queue ? r.json.queue : [];
+    if (music.item) renderAudFull(music.item);
+  }).catch(function () { if (music.queueFor === id) { music.queue = []; } });
 }
 
 function musicTick() {
@@ -951,15 +997,16 @@ function drawWave(seedStr, frac, live) {
 
 // ?demo: made-up songs that change every 15 seconds, to see the typed title without Spotify.
 var DEMO_SONGS = [
-  { id: 'demo1', name: 'Who Can It Be Now', duration_ms: 202000, artists: [{ name: 'Men At Work' }], album: { name: 'Business As Usual' } },
-  { id: 'demo2', name: 'Fear of the Dark - 2015 Remaster', duration_ms: 438000, artists: [{ name: 'Iron Maiden' }], album: { name: 'Fear of the Dark' } },
-  { id: 'demo3', name: 'Shock', duration_ms: 302000, artists: [{ name: 'Fear Factory' }], album: { name: 'Obsolete' } }
+  { id: 'demo1', name: 'Who Can It Be Now', duration_ms: 202000, artists: [{ name: 'Men At Work' }], album: { name: 'Business As Usual', release_date: '1981', album_type: 'album' } },
+  { id: 'demo2', name: 'Fear of the Dark - 2015 Remaster', duration_ms: 438000, artists: [{ name: 'Iron Maiden' }], album: { name: 'Fear of the Dark', release_date: '1992', album_type: 'album' } },
+  { id: 'demo3', name: 'Shock', duration_ms: 302000, artists: [{ name: 'Fear Factory' }], album: { name: 'Obsolete', release_date: '1998', album_type: 'album' } }
 ];
 function demoMusic() {
   var k = Math.floor(Date.now() / 15000) % DEMO_SONGS.length;
   if (!music.item || music.item.id !== DEMO_SONGS[k].id) {
     music.item = DEMO_SONGS[k];
-    music.device = { name: 'Living Room TV', volume_percent: 72, supports_volume: true };
+    music.device = { name: 'Living Room TV', type: 'TV', volume_percent: 72, supports_volume: true };
+    music.context = { type: 'playlist' }; music.shuffle = false; music.repeat = 'context';
     music.playing = true; music.progress = 61000; music.at = Date.now(); music.status = 'playing';
     log('INTERCEPTED: ' + music.item.name + ' — ' + music.item.artists[0].name + ' (DEMO)');
   }

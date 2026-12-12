@@ -470,6 +470,15 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .lv-grid b { font-weight: normal; color: var(--label); margin-right: 10px; }
 .lv-grid span span { color: var(--lit2); } .lv-grid .hot { color: var(--lit); text-shadow: var(--lit-glow); }
 
+/* W-02 at full height: the cover's dots, the details, the queue (cover.js, app.js renderAudFull) */
+.aud-full { display: none; }
+.view-tv.full.rows .aud-full { display: flex; gap: 44px; margin-top: 26px; height: 432px; }
+.aud-cover { flex: none; width: 432px; height: 432px; border: 1px solid rgba(var(--ink-rgb), .3); background: rgba(var(--ink-rgb), .04); }
+.aud-info { flex: none; width: 420px; padding-top: 6px; font-size: 17px; letter-spacing: 2px; line-height: 2.2; }
+.aud-next { flex: 1; min-width: 0; padding-top: 6px; }
+.aud-next .lv-head { margin-bottom: 14px; }
+.aud-next .lv-list { font-size: 19px; gap: 14px; }
+
 /* Full height (▲, channels.js): SEI, ORB and AUR put their numbers under the map */
 .view-sei.full .lv, .view-orb.full .lv, .view-aur.full .lv, .view-air.full .lv { flex-direction: column; gap: 18px; }
 .view-sei.full .lv-side, .view-orb.full .lv-side, .view-aur.full .lv-side, .view-air.full .lv-side { flex: none; }

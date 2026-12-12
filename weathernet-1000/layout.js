@@ -72,6 +72,9 @@ var layout = (function () {
           '</div>' +
           '<svg id="wave" class="wave" viewBox="0 0 1300 180" preserveAspectRatio="none"></svg>' +
         '</div>' +
+        // at full height (▲): the cover as moving dots (cover.js), the track's details and the queue (app.js renderAudFull)
+        '<div class="aud-full"><canvas id="aud-cover" class="aud-cover" width="432" height="432"></canvas>' +
+          '<div id="aud-info" class="aud-info"></div><div class="aud-next"><div class="lv-head">UP NEXT</div><div id="aud-next" class="lv-list"></div></div></div>' +
         '<div id="link-steps" class="link-steps"></div><div id="link-qr" class="link-qr"></div>' + // the QR link (#8)
         '<div class="music-foot"><div id="track-meta" class="track-meta"></div><div id="track-time" class="track-time"></div></div>'
     }

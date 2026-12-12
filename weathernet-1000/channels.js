@@ -45,7 +45,9 @@ var channels = (function () {
     el.style.height = h + 'px';
     el.classList.toggle('full', h === FULL_H);
   }
-  function done(fn) { setTimeout(function () { fn(); rolling = false; warmNext(); if (window.buttons) buttons.paint(); if (queued) { var q = queued; queued = 0; roll(q); } }, ROLL_MS + 30); }
+  // W-02 draws its full-height parts (cover, details, queue) on the next poll; this draws them now.
+  function musicNow() { if (top() === 'TV' && typeof renderMusic === 'function') renderMusic(); }
+  function done(fn) { setTimeout(function () { fn(); rolling = false; musicNow(); warmNext(); if (window.buttons) buttons.paint(); if (queued) { var q = queued; queued = 0; roll(q); } }, ROLL_MS + 30); }
 
   // ▲: the top view grows over the bottom slot; the bottom view rolls out under it.
   function expand() {
