@@ -47,6 +47,7 @@ Themes (#25) restyle everything, so anything built before them (#17, #18, #24) u
 - [x] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen: POSITION, PLACES, AUDIO, DISPLAY (next version)
 - [x] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings; next version)
 - [x] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings (next version; check on the TV)
+- [ ] [#39](https://github.com/dooker/weathernet-1000/issues/39) A remote press during the screen glitch shows at once: the press cuts the glitch short (bug in #10's glitch; before the next version ships)
 - [x] [#25](https://github.com/dooker/weathernet-1000/issues/25) Themes: CLASSIC, SENTINEL red, BUNKER green, BBS yellow, saved on the TV (next version; check on the TV)
 
 ### 4. Navigation and more views
