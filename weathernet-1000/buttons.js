@@ -30,7 +30,8 @@ var buttons = (function () {
     if (focus >= shown.length) focus = shown.length - 1;
     [].forEach.call(list.children, function (el, i) { el.classList.toggle('on', i === focus); });
     row.classList.toggle('active', focus >= 0);
-    hint.textContent = focus >= 0 ? '◀ ▶ PICK · OK PRESS · ▲ BACK' : '▼ CONTROLS';
+    hint.textContent = (focus >= 0 ? '◀ ▶ PICK · OK PRESS · ▲ BACK' : '▼ CONTROLS') +
+      (window.channels ? '   ' + channels.hint() : ''); // channels.js (#13)
   }
 
   function enter() { focus = 0; poke(); paint(); }
@@ -65,11 +66,11 @@ var buttons = (function () {
     // the popup, Settings, the loader and the switch-off keep their keys
     if (places.isOpen() || settings.isOpen() || (window.boot && !boot.done()) || document.body.className === 'crt-off') return;
     var k = e.keyCode;
+    if (k === 427 || k === 428 || k === 33 || k === 34) return; // CH ▲ ▼ (and Page Up / Down) change channels, in the row too
     var inRow = focus >= 0;
-    if (!inRow && k !== 40 && k !== 38) return; // outside the row ▼ and ▲ are ours
+    if (!inRow && k !== 40) return; // outside the row ▼ is ours; ▲ expands the top view (channels.js)
     e.stopImmediatePropagation();
     e.preventDefault();
-    if (!inRow && k === 38) return; // ▲ outside the row: nothing (POSITION lives in Settings)
     if (!inRow) { enter(); return; }
     poke();
     if (k === 37) focus = Math.max(0, focus - 1);

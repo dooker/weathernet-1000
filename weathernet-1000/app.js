@@ -292,8 +292,36 @@ function render() {
   }).join('');
 
   renderTrace();
+  renderWeek();
   renderCarousel(false);
   renderSys();
+}
+
+// W-01 at full height (▲, channels.js): the week as 7 columns. Each day's range is a bar on one scale for the week,
+// so warm and cold days stand apart at a glance. Hidden at half height (style.css .met-week).
+function renderWeek() {
+  var dl = state.data.daily, n = dl.time.length;
+  var lo = Math.min.apply(null, dl.temperature_2m_min), hi = Math.max.apply(null, dl.temperature_2m_max);
+  if (hi - lo < 4) { var m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
+  var pos = function (v) { return (v - lo) / (hi - lo) * 100; };
+  var zero = lo < 0 && hi > 0 ? '<i class="wk-zero" style="bottom:' + pos(0).toFixed(1) + '%"></i>' : '';
+  var cols = '';
+  for (var i = 0; i < n; i++) {
+    var pr = dl.precipitation_probability_max[i], a = pos(dl.temperature_2m_min[i]), b = pos(dl.temperature_2m_max[i]);
+    cols += '<div class="wk-day' + (i === 0 ? ' today' : '') + '">' +
+      '<div class="wk-name">' + (i === 0 ? 'TODAY' : dayLabel(dl.time[i])) + '</div>' +
+      '<div class="wk-icon">' + icon(dl.weather_code[i], true, false, false) + '</div>' +
+      '<div class="wk-hi">' + t(dl.temperature_2m_max[i]) + '°</div>' +
+      '<div class="wk-range">' + zero + '<b style="bottom:' + a.toFixed(1) + '%;height:' + Math.max(2, b - a).toFixed(1) + '%"></b></div>' +
+      '<div class="wk-lo">' + t(dl.temperature_2m_min[i]) + '°</div>' +
+      '<div class="wk-row"><span>RAIN</span>' + (pr == null ? '—' : pr + '%') + '</div>' +
+      '<div class="wk-pr"><b style="width:' + (pr || 0) + '%"></b></div>' +
+      '<div class="wk-row"><span>WIND</span>' + dl.wind_speed_10m_max[i].toFixed(0) + ' ' + compass(dl.wind_direction_10m_dominant[i]) + '</div>' +
+      '<div class="wk-row"><span>SUN</span>' + hhmm(dl.sunrise[i]) + '</div>' +
+      '<div class="wk-row"><span></span>' + hhmm(dl.sunset[i]) + '</div>' +
+    '</div>';
+  }
+  $('met-week').innerHTML = cols;
 }
 
 function smoothPath(P) { // Catmull-Rom -> cubic Bezier
