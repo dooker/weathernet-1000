@@ -91,7 +91,13 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 .log div:last-child { color: var(--lit); opacity: 1; text-shadow: var(--lit-glow); }
 .log div:last-child::after { content: "\2588"; margin-left: 4px; color: var(--ink); animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.sys { margin: 22px 0 18px; border-top: 2px solid var(--lit); padding-top: 14px; }
+.side-clock { margin: 22px 0 18px; border-top: 2px solid var(--lit); padding-top: 18px; text-align: center; }
+.side-clock .clock-time { font-size: 64px; color: var(--lit); letter-spacing: 8px; text-shadow: var(--lit-glow); line-height: 1.1; }
+.side-clock .clock-date { font-size: 22px; color: var(--label); letter-spacing: 5px; margin-top: 8px; }
+.met-sys { flex: none; width: 330px; margin-left: auto; align-self: center; } /* W-01: LINK, POS, SYNC where the clock was */
+.pstate { flex-shrink: 0; font-size: 18px; letter-spacing: 3px; white-space: nowrap; } /* W-02 header: AUDIO and its state */
+.pstate span:first-child { color: var(--label); margin-right: 14px; }
+.pstate span:last-child { color: var(--lit2); text-shadow: var(--lit-glow); }
 .sys-row { display: flex; justify-content: space-between; font-size: 16px; letter-spacing: 2px; line-height: 2; }
 .sys-row span:first-child { color: var(--label); }
 .sys-row span:last-child { color: var(--lit2); text-shadow: var(--lit-glow); }
@@ -165,9 +171,6 @@ html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: h
 }
 .hero-temp { font-size: 150px; line-height: 1; color: var(--lit); letter-spacing: 14px; text-shadow: var(--lit-glow-strong); white-space: nowrap; flex: 1; }
 .hero-temp .unit { font-size: 104px; margin-left: 18px; }
-.clockbox { text-align: right; flex: none; }
-.clock-time { font-size: 64px; color: var(--lit); letter-spacing: 8px; text-shadow: var(--lit-glow); }
-.clock-date { font-size: 22px; color: var(--label); letter-spacing: 5px; margin-top: 10px; }
 .hero-line { margin-top: 18px; font-size: 32px; letter-spacing: 8px; color: var(--ink); text-shadow: var(--glow); white-space: nowrap; }
 .hero-stats { display: flex; gap: 40px; margin-top: 18px; font-size: 18px; letter-spacing: 3px; white-space: nowrap; }
 .hero-stats .k { color: var(--label); margin-right: 14px; }
@@ -397,6 +400,96 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 @media (prefers-reduced-motion: reduce) { .flick, .roll { display: none; } }
 #stage.glitching { filter: url(#glitch); } /* display.js: now and then, with the flicker */
 
+/* ---------- Channels and live views (#13 proof of concept: channels.js, live/*.js) ---------- */
+.roller { position: absolute; overflow: hidden; } /* layout.js: the slots' box; panels roll inside it (channels.js) */
+.panel.off-roll { display: none; }
+.panel.rolling { will-change: transform; }
+.ch-osd { position: absolute; right: 70px; top: 64px; z-index: 40; font-size: 46px; letter-spacing: 10px; color: var(--lit);
+  text-shadow: var(--lit-glow-strong); background: rgba(var(--bg-rgb), .75); padding: 10px 22px; opacity: 0; pointer-events: none; }
+.ch-osd.on { opacity: 1; }
+.ch-static { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 39; opacity: 0; pointer-events: none;
+  image-rendering: pixelated; mix-blend-mode: screen; }
+.ch-static.on { opacity: .55; }
+
+.lv { position: absolute; left: 40px; right: 40px; top: 84px; bottom: 52px; display: flex; gap: 36px; }
+.lv-main { position: relative; flex: none; overflow: hidden; }
+.lv-main canvas { position: absolute; left: 0; top: 0; }
+.lv-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 16px; letter-spacing: 3px; color: var(--label); }
+.lv-foot { position: absolute; left: 40px; right: 40px; bottom: 22px; display: flex; justify-content: space-between;
+  font-size: 14px; letter-spacing: 4px; color: var(--label); opacity: .75; }
+.lv-age.stale { color: var(--ink); opacity: 1; text-shadow: var(--glow); }
+.lv-msg { position: absolute; left: 40px; right: 40px; top: 84px; bottom: 52px; display: none; align-items: center; justify-content: center;
+  background: rgba(var(--bg-rgb), .9); font-size: 34px; letter-spacing: 10px; color: var(--lit); text-shadow: var(--lit-glow); z-index: 3; }
+.lv-msg.on { display: flex; }
+.lv-msg.wait::after { content: "\2588"; margin-left: 10px; color: var(--ink); animation: blink 1s steps(1) infinite; }
+.lv-msg.fail { color: var(--ink); text-shadow: var(--glow); }
+
+.lv-row { display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }
+.lv-row .k { flex: none; min-width: 150px; color: var(--label); }
+.lv-row .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--lit2); text-shadow: var(--lit-glow); font-size: 20px; }
+.lv-row .v.hot { color: var(--lit); }
+.lv-row .v.alarm { color: var(--ink); text-shadow: var(--glow); }
+.lv-cols { display: flex; gap: 40px; }
+.lv-cols > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.lv-cols .lv-row .k { min-width: 110px; }
+.lv-cols .lv-row .v { font-size: 17px; letter-spacing: 2px; }
+.lv-big { font-size: 64px; letter-spacing: 4px; line-height: 1; color: var(--lit); text-shadow: var(--lit-glow-strong); white-space: nowrap; }
+.lv-big small { font-size: 26px; letter-spacing: 6px; margin-left: 14px; color: var(--ink); text-shadow: var(--glow); }
+.lv-head { font-size: 15px; letter-spacing: 5px; color: var(--ink); text-shadow: var(--glow); margin-top: 6px; }
+.lv-say { font-size: 22px; letter-spacing: 5px; color: var(--lit); text-shadow: var(--lit-glow); line-height: 1.4; white-space: normal; }
+.lv-bar { display: inline-flex; gap: 3px; vertical-align: middle; }
+.lv-bar i { width: 9px; height: 14px; background: rgba(var(--ink-rgb), .16); }
+.lv-bar i.on { background: var(--ink); box-shadow: 0 0 5px rgba(var(--ink-rgb), .7); }
+.lv-bar i.lit { background: var(--lit); box-shadow: 0 0 5px rgba(var(--lit-rgb), .7); }
+.lv-list { display: flex; flex-direction: column; gap: 6px; font-size: 17px; letter-spacing: 2px; }
+.lv-list div { display: flex; gap: 18px; white-space: nowrap; color: var(--label); }
+.lv-list div b { font-weight: normal; color: var(--lit); text-shadow: var(--lit-glow); flex: none; }
+.lv-list div span { overflow: hidden; text-overflow: ellipsis; }
+.lv-list div.new { color: var(--lit2); }
+/* W-01 at full height: the week in 7 columns under the trace (app.js renderWeek) */
+.met-week { display: none; }
+.view-met.full .met-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; margin-top: 26px; }
+.wk-day { border: 1px solid rgba(var(--ink-rgb), .35); background: rgba(var(--ink-rgb), .05); padding: 12px 14px 10px; text-align: center; }
+.wk-day.today { border-color: var(--lit); box-shadow: 0 0 14px rgba(var(--lit-rgb), .25); }
+.wk-name { font-size: 17px; letter-spacing: 3px; color: var(--label); }
+.wk-day.today .wk-name { color: var(--lit); }
+.wk-icon { width: 78px; height: 60px; margin: 8px auto 4px; }
+.wk-icon svg { width: 100%; height: 100%; filter: drop-shadow(0 0 3px rgba(var(--ink-rgb), .8)); }
+.wk-hi { font-size: 26px; color: var(--lit); text-shadow: var(--lit-glow); letter-spacing: 2px; }
+.wk-lo { font-size: 18px; color: var(--lit2); letter-spacing: 2px; margin-bottom: 8px; }
+.wk-range { position: relative; width: 14px; height: 74px; margin: 6px auto; background: rgba(var(--ink-rgb), .12); }
+.wk-range b { position: absolute; left: 0; right: 0; background: var(--ink); box-shadow: 0 0 8px rgba(var(--ink-rgb), .7); }
+.wk-zero { position: absolute; left: -8px; right: -8px; height: 1px; background: var(--mid); }
+.wk-row { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 2px; color: var(--lit2); line-height: 1.7; }
+.wk-row span { color: var(--label); }
+.wk-pr { height: 5px; background: rgba(var(--ink-rgb), .12); margin: 1px 0 4px; }
+.wk-pr b { display: block; height: 100%; background: var(--ink); }
+
+.lv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 34px; font-size: 17px; letter-spacing: 2px; margin-bottom: 4px; }
+.lv-grid > span { display: flex; justify-content: space-between; line-height: 1.8; }
+.lv-grid b { font-weight: normal; color: var(--label); margin-right: 10px; }
+.lv-grid span span { color: var(--lit2); } .lv-grid .hot { color: var(--lit); text-shadow: var(--lit-glow); }
+
+/* W-02 at full height: the cover's dots, the details, the queue (cover.js, app.js renderAudFull) */
+.aud-full { display: none; }
+.view-tv.full.rows .aud-full { display: flex; gap: 44px; margin-top: 26px; height: 432px; }
+.aud-cover { flex: none; width: 432px; height: 432px; border: 1px solid rgba(var(--ink-rgb), .3); background: rgba(var(--ink-rgb), .04); }
+.aud-info { flex: none; width: 420px; padding-top: 6px; font-size: 17px; letter-spacing: 2px; line-height: 2.2; }
+.aud-next { flex: 1; min-width: 0; padding-top: 6px; }
+.aud-next .lv-head { margin-bottom: 14px; }
+.aud-next .lv-list { font-size: 19px; gap: 14px; }
+
+/* Full height (▲, channels.js): SEI, ORB and AUR put their numbers under the map */
+.view-sei.full .lv, .view-orb.full .lv, .view-aur.full .lv, .view-air.full .lv { flex-direction: column; gap: 18px; }
+.view-sei.full .lv-side, .view-orb.full .lv-side, .view-aur.full .lv-side, .view-air.full .lv-side { flex: none; }
+/* RAD: a sweep turns over the radar (transform only: cheap on the TV) */
+.lv-sweep { position: absolute; left: 50%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; pointer-events: none;
+  background: conic-gradient(from 0deg, rgba(var(--ink-rgb), .22), rgba(var(--ink-rgb), 0) 50deg, rgba(var(--ink-rgb), 0));
+  animation: lv-spin 6s linear infinite; }
+@keyframes lv-spin { to { transform: rotate(360deg); } }
+.flicker-off .lv-sweep { animation: none; display: none; }
+@media (prefers-reduced-motion: reduce) { .lv-sweep { display: none; } }
+
 /* ---------- Theme looks (#25): lettering, frames and details per theme. Colours: the palette at the top. ---------- */
 
 /* SENTINEL (red): targeting frames. Longer corner brackets, ticks at the middle of every edge, a crosshair
@@ -442,7 +535,7 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .theme-yellow .panel::after { bottom: 4px; background: repeating-linear-gradient(90deg, rgba(var(--ink-rgb), .6) 0 12px, transparent 12px 16px); }
 .theme-yellow .side, .theme-yellow .carousel, .theme-yellow .badge-num { border-style: double; border-width: 6px; }
 .theme-yellow .badge-num { border-top: 0; }
-.theme-yellow .sys, .theme-yellow .grille { border-top-style: double; border-top-width: 6px; }
+.theme-yellow .side-clock, .theme-yellow .grille { border-top-style: double; border-top-width: 6px; }
 .theme-yellow .log div::before { content: "C:\\>"; margin-right: 8px; color: var(--mid); }
 .theme-yellow .ruler { filter: none; }
 /* VT323 is a narrow, small-eyed DOS face: everything reads about a third larger than the other themes */
@@ -452,7 +545,7 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .theme-yellow .car-day { font-size: 40px; } .theme-yellow .car-range { font-size: 38px; }
 .theme-yellow .pid, .theme-yellow .ptag, .theme-yellow .pvol { font-size: 30px; } .theme-yellow .ptitle { font-size: 42px; }
 .theme-yellow .hero-temp { font-size: 180px; } .theme-yellow .hero-temp .unit { font-size: 120px; }
-.theme-yellow .clock-time { font-size: 84px; } .theme-yellow .clock-date { font-size: 28px; }
+.theme-yellow .side-clock .clock-time { font-size: 84px; } .theme-yellow .side-clock .clock-date { font-size: 28px; }
 .theme-yellow .hero-line { font-size: 42px; } .theme-yellow .hero-stats { font-size: 25px; }
 .theme-yellow .trace .lbl { font-size: 20px; } .theme-yellow .trace .tm { font-size: 15px; }
 .theme-yellow .track { font-size: 68px; } .theme-yellow .trow { font-size: 34px; } .theme-yellow .trow span:first-child { font-size: 24px; }

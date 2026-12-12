@@ -15,7 +15,7 @@
 <div id="stage">
   <div class="scan"></div>
 
-  <!-- left: the badge on its own, then the bordered sidebar: 7-day carousel, system log, system rows -->
+  <!-- left: the badge on its own, then the bordered sidebar: 7-day carousel, system log, clock -->
   <div class="side-col">
   <div class="side-badge">
     <div class="badge"><span class="b1">WEATHER</span><span class="b2">NET</span></div>
@@ -28,12 +28,7 @@
       <div id="car-dots" class="car-dots"></div>
     </div>
     <div id="log" class="log"></div>
-    <div class="sys">
-      <div class="sys-row"><span>LINK</span><span id="sys-link">—</span></div>
-      <div class="sys-row"><span>POS</span><span id="sys-pos">—</span></div>
-      <div class="sys-row"><span>SYNC</span><span id="sys-sync">—</span></div>
-      <div class="sys-row"><span>AUDIO</span><span id="sys-audio">—</span></div>
-    </div>
+    <div class="side-clock"><div id="clock-time" class="clock-time">--:--</div><div id="clock-date" class="clock-date"></div></div> <!-- the time at the place; LINK, POS, SYNC moved into W-01 MET, AUDIO into W-02 AUD -->
     <div class="grille"></div>
   </aside>
   </div>
@@ -89,8 +84,17 @@
 <script src="qr.js"></script>
 <script src="spotify-client.js"></script>
 <script src="link.js"></script>
+<script src="cover.js"></script> <!-- W-02's moving cover at full height -->
 <script src="app.js"></script>
 <script src="buttons.js"></script>
 <script src="settings.js"></script>
+<script src="live/land.js"></script>  <!-- live views (#13 proof of concept): the world's land for their maps -->
+<script src="live/common.js"></script>
+<script src="live/rad.js"></script>
+<script src="live/air.js"></script>
+<script src="live/aur.js"></script>
+<script src="live/orb.js"></script>
+<script src="live/sei.js"></script>
+<script src="channels.js"></script>
 </body>
 </html>
