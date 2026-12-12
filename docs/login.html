@@ -4,28 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0101"> <!-- the phone's browser bar; set to the theme's background below -->
 <title>Spotify uplink · WeatherNet 1000</title>
 <!-- The phone side of the TV's Spotify login (issue #8). Opened from the QR code on the TV:
-     #s=<relay topic>&c=<PKCE challenge>&i=<the home's Spotify app Client ID, built into the TV app>. Spotify returns here with ?code=…&state=<topic>; the page posts
+     #s=<relay topic>&c=<PKCE challenge>&i=<the home's Spotify app Client ID, built into the TV app>&t=<the TV's theme:
+     classic, red, green or yellow; the page wears its colours and lettering, and keeps it through Spotify's login>. Spotify returns here with ?code=…&state=<topic>; the page posts
      the code to https://ntfy.sh/<topic>, where the TV picks it up. The code is useless without the
      secret that stays on the TV. Nothing is sent anywhere else, and nothing is stored. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Orbitron:wght@500;700&family=VT323&display=swap">
 <style>
-  :root { --ink: #ff3322; --hot: #ffe2dc; --mid: #b3241a; --dim: #6e1610; --lit: #ffe2a3; --bg: #0b0101; }
+  /* The TV's themes (weathernet-1000/style.css): frame colour (--ink and its shades), reading colour (--lit),
+     lettering (--head for titles and buttons, --body for text). The TV sends its theme in the link (&t=). */
+  :root, .t-classic { --ink: #ff3322; --ink-rgb: 255, 51, 34; --hot: #ffe2dc; --mid: #b3241a; --dim: #6e1610; --lit: #ffe2a3; --bg: #0b0101; --bg-hi: #2a0503;
+    --head: Michroma, sans-serif; --body: "Share Tech Mono", ui-monospace, Menlo, monospace; --size: 16px; }
+  .t-red { --lit: #ffd84a; --bg: #040000; --bg-hi: #220202; --head: Orbitron, Michroma, sans-serif; }
+  .t-green { --ink: #41ff6a; --ink-rgb: 65, 255, 106; --hot: #e2ffe8; --mid: #1fae45; --dim: #0f5a24; --lit: #ff5a45; --bg: #010602; --bg-hi: #05200c;
+    --head: "Share Tech Mono", ui-monospace, monospace; }
+  .t-yellow { --ink: #ffe14d; --ink-rgb: 255, 225, 77; --hot: #fffbe0; --mid: #b89b22; --dim: #5a4c12; --lit: #5dff7a; --bg: #070500; --bg-hi: #1c1500;
+    --head: VT323, ui-monospace, monospace; --body: VT323, ui-monospace, monospace; --size: 21px; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 20%, #2a0503 0%, var(--bg) 70%);
-    color: var(--hot); font: 16px/1.55 "Share Tech Mono", ui-monospace, Menlo, monospace; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 20%, var(--bg-hi) 0%, var(--bg) 70%);
+    color: var(--hot); font: var(--size)/1.55 var(--body); }
   main { max-width: 560px; margin: 0 auto; padding: 28px 20px 48px; }
-  h1 { font: 19px/1.3 Michroma, sans-serif; letter-spacing: .18em; color: var(--ink); text-shadow: 0 0 12px rgba(255, 51, 34, .6); margin: 0 0 4px; }
+  h1 { font: 19px/1.3 var(--head); letter-spacing: .18em; color: var(--ink); text-shadow: 0 0 12px rgba(var(--ink-rgb), .6); margin: 0 0 4px; }
   .sub { color: var(--mid); margin: 0 0 26px; letter-spacing: .05em; }
-  h2 { font: 14px/1.3 Michroma, sans-serif; letter-spacing: .14em; color: var(--lit); margin: 26px 0 10px; }
+  h2 { font: 14px/1.3 var(--head); letter-spacing: .14em; color: var(--lit); margin: 26px 0 10px; }
   a { color: var(--lit); }
   code, .uri { font-family: inherit; color: var(--lit); word-break: break-all; }
-  button { display: block; width: 100%; margin-top: 16px; padding: 14px; font: 15px Michroma, sans-serif; letter-spacing: .14em;
-    color: var(--bg); background: var(--ink); border: 0; box-shadow: 0 0 16px rgba(255, 51, 34, .45); cursor: pointer; }
+  button { display: block; width: 100%; margin-top: 16px; padding: 14px; font: 15px var(--head); letter-spacing: .14em;
+    color: var(--bg); background: var(--ink); border: 0; box-shadow: 0 0 16px rgba(var(--ink-rgb), .45); cursor: pointer; }
+  .t-yellow h1 { font-size: 24px; } .t-yellow button { font-size: 21px; letter-spacing: .08em; } .t-yellow .big { font-size: 24px; } .t-yellow h1 { text-shadow: none; }
   button.ghost { background: none; color: var(--lit); border: 1px solid var(--dim); box-shadow: none; font-size: 13px; }
   button:active { transform: translateY(2px); }
-  .big { font: 18px/1.5 Michroma, sans-serif; letter-spacing: .1em; color: var(--lit); margin: 20px 0 8px; }
+  .big { font: 18px/1.5 var(--head); letter-spacing: .1em; color: var(--lit); margin: 20px 0 8px; }
   .note { color: var(--mid); font-size: 14px; }
   .hidden { display: none; }
   .wait::after { content: "..."; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; animation: dots 1.1s steps(4, end) infinite; }
@@ -81,6 +93,12 @@
   };
   var TOPIC = /^wn1000-[A-Za-z0-9_-]{16,40}$/;
   var q = params(location.search), h = params(location.hash);
+
+  // The TV's theme: from the link, or (back from Spotify, which drops the #) from this tab's own note.
+  var THEMES = /^(classic|red|green|yellow)$/, theme = THEMES.test(h.t || '') ? h.t : '';
+  if (!theme) { try { theme = (JSON.parse(sessionStorage.getItem('wn_link') || '{}').t) || ''; } catch (e) { /* none */ } }
+  if (THEMES.test(theme)) document.documentElement.className = 't-' + theme;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0101';
 
   function post(topic, obj) {
     return fetch(RELAY + topic, { method: 'POST', body: JSON.stringify(obj) }).then(function (r) {
@@ -143,7 +161,7 @@
   if (!cid) { show('noapp'); return; }
   show('start');
   $('go').onclick = function () {
-    sessionStorage.setItem('wn_link', JSON.stringify({ s: h.s, cid: cid }));
+    sessionStorage.setItem('wn_link', JSON.stringify({ s: h.s, cid: cid, t: theme }));
     location.href = 'https://accounts.spotify.com/authorize?response_type=code' +
       '&client_id=' + encodeURIComponent(cid) + '&redirect_uri=' + encodeURIComponent(here) +
       '&scope=' + encodeURIComponent(SCOPES) + '&state=' + encodeURIComponent(h.s) +
