@@ -7,7 +7,31 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
-## Next version, not released yet
+## 1.4.0 (preview), 2026-12-12
+
+More to watch: the channel key rolls through seven views, five of them live data from free sources, and any view
+can fill the screen. Settings, themes and a button row arrive for the remote.
+
+- **The channel key rolls through the views** ([#13](https://github.com/dooker/weathernet-1000/issues/13), proof of concept):
+  CH ▲ ▼ (Page Up and Page Down on a keyboard) move one view per press, like a roller: SEI, ORB, AUR, RAD, AIR,
+  MET and AUD in a loop. MET and AUD are home, and Back rolls home first. The views next to the screen load ahead,
+  so they arrive drawn.
+- **Five live views from free sources, no keys:**
+  - **W-03 RAD:** the last 70 minutes of rain radar around the place (RainViewer), with range rings and the coast.
+  - **W-04 AIR:** the European air quality index, the next 24 hours, pollutants and pollen (Open-Meteo).
+  - **W-05 AUR:** the aurora oval, the Kp index for the past and next day, the solar wind, and a verdict for the place (NOAA).
+  - **W-06 ORB:** where the ISS is, its track, and its next passes over the place from the app's own orbit model
+    (wheretheiss.at and CelesTrak).
+  - **W-07 SEI:** this week's earthquakes of magnitude 4.5 and up; the last day's pulse (USGS).
+
+  A view loads only while it is on screen or next to it, and shows when it is waiting, failed (retrying in a minute)
+  or out of date.
+- **▲ fills the screen with the top view;** CH ▲ ▼ then flip views at full size, and ▲ or Back shrinks it again.
+  At full size MET shows the week as seven columns, RAD the nearest rain in eight directions and the rain cover in each
+  frame, and AUD the album cover as moving dots in the theme's colours, the track's details and what plays next.
+- **The clock moved to the sidebar;** LINK, POS and SYNC moved into W-01, and AUDIO into W-02's header.
+- **The Spotify login page wears the TV's theme:** the glyph's link carries it, and the phone page shows its colours
+  and lettering.
 
 - **W-02 is titled with the linked Spotify account,** the way W-01 shows the place: `W-02 DOOKER ··· AUD`.
   The tag is always `AUD`, like `MET`; the playback state stays in the sidebar's AUDIO row. Without a login
