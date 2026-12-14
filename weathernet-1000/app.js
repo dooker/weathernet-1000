@@ -297,22 +297,19 @@ function render() {
   renderSys();
 }
 
-// W-01 at full height (▲, channels.js): the week as 7 columns. Each day's range is a bar on one scale for the week,
-// so warm and cold days stand apart at a glance. Hidden at half height (style.css .met-week).
+// W-01 at full height (▲, channels.js): the week as 7 columns. The week's temperature runs through them as one
+// line, hour by hour (weekLine): each box holds its own day's piece, on one scale for the whole week, and the
+// pieces meet at the boxes' edges. Hidden at half height (style.css .met-week).
 function renderWeek() {
-  var dl = state.data.daily, n = dl.time.length;
-  var lo = Math.min.apply(null, dl.temperature_2m_min), hi = Math.max.apply(null, dl.temperature_2m_max);
-  if (hi - lo < 4) { var m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
-  var pos = function (v) { return (v - lo) / (hi - lo) * 100; };
-  var zero = lo < 0 && hi > 0 ? '<i class="wk-zero" style="bottom:' + pos(0).toFixed(1) + '%"></i>' : '';
+  var dl = state.data.daily, n = dl.time.length, line = weekLine(n);
   var cols = '';
   for (var i = 0; i < n; i++) {
-    var pr = dl.precipitation_probability_max[i], a = pos(dl.temperature_2m_min[i]), b = pos(dl.temperature_2m_max[i]);
+    var pr = dl.precipitation_probability_max[i];
     cols += '<div class="wk-day' + (i === 0 ? ' today' : '') + '">' +
       '<div class="wk-name">' + (i === 0 ? 'TODAY' : dayLabel(dl.time[i])) + '</div>' +
       '<div class="wk-icon">' + icon(dl.weather_code[i], true, false, false) + '</div>' +
       '<div class="wk-hi">' + t(dl.temperature_2m_max[i]) + '°</div>' +
-      '<div class="wk-range">' + zero + '<b style="bottom:' + a.toFixed(1) + '%;height:' + Math.max(2, b - a).toFixed(1) + '%"></b></div>' +
+      '<svg class="trace wk-line" viewBox="0 0 ' + WK_SEG + ' ' + WK_H + '" preserveAspectRatio="none">' + line(i) + '</svg>' +
       '<div class="wk-lo">' + t(dl.temperature_2m_min[i]) + '°</div>' +
       '<div class="wk-row"><span>RAIN</span>' + (pr == null ? '—' : pr + '%') + '</div>' +
       '<div class="wk-pr"><b style="width:' + (pr || 0) + '%"></b></div>' +
@@ -322,6 +319,42 @@ function renderWeek() {
     '</div>';
   }
   $('met-week').innerHTML = cols;
+}
+
+// One day's piece of the week line, as SVG: its 24 hours across the box (edge to edge), the warmest and coldest
+// hour as dots (the box gives the day's high and low in figures: daily values can round a degree apart from the
+// hourly ones), 0° as a faint line, NOW in today's box. At each edge the line ends halfway to the next day's
+// first hour, so neighbouring pieces meet at the same height.
+var WK_SEG = 175, WK_H = 84; // a box's inner width (1324 px, 7 columns, 14 px gaps, 1 px borders) and the line's height
+function weekLine(n) {
+  var d = state.data, temps = d.hourly.temperature_2m, top = 10, bottom = WK_H - 10;
+  var all = temps.slice(0, n * 24).filter(function (v) { return v != null; });
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+  if (hi - lo < 4) { var m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
+  var y = function (v) { return bottom - (v - lo) / (hi - lo) * (bottom - top); };
+  var x = function (hr) { return (hr + 0.5) / 24 * WK_SEG; };
+  var at = function (k) { return temps[k] == null ? null : temps[k]; };
+  var edge = function (a, b) { return a == null ? b : b == null ? a : (a + b) / 2; };
+  var now = d.hourly.time.indexOf(d.current.time.slice(0, 13) + ':00');
+  return function (i) {
+    var s = i * 24, pts = [], svg = '', hiK = -1, loK = -1;
+    var first = edge(at(s - 1), at(s)), last = edge(at(s + 23), at(s + 24));
+    if (first != null) pts.push([0, y(first)]);
+    for (var h = 0; h < 24; h++) {
+      var v = at(s + h);
+      if (v == null) continue;
+      pts.push([x(h), y(v)]);
+      if (hiK < 0 || v > temps[hiK]) hiK = s + h;
+      if (loK < 0 || v < temps[loK]) loK = s + h;
+    }
+    if (last != null) pts.push([WK_SEG, y(last)]);
+    if (lo < 0 && hi > 0) svg += '<line class="ref" x1="0" x2="' + WK_SEG + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/>';
+    if (now >= s && now < s + 24) svg += '<line class="wk-now" x1="' + x(now - s) + '" x2="' + x(now - s) + '" y1="0" y2="' + WK_H + '"/>';
+    if (pts.length > 1) svg += '<path class="line" d="' + smoothPath(pts) + '"/>';
+    if (hiK >= 0) svg += '<circle class="dot" cx="' + x(hiK - s) + '" cy="' + y(temps[hiK]) + '" r="3"/>' +
+      '<circle class="dot" cx="' + x(loK - s) + '" cy="' + y(temps[loK]) + '" r="3"/>';
+    return svg;
+  };
 }
 
 function smoothPath(P) { // Catmull-Rom -> cubic Bezier
@@ -603,7 +636,17 @@ function createPlayer() {
     if (s && !s.paused && speaker.needsKey) { speaker.needsKey = false; renderMusic(); } // sound is on
   });
   p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TERMINAL (' + e.message + ')'); });
-  p.addListener('authentication_error', function (e) { speakerFail('CLEARANCE REJECTED'); relink(); });
+  // A refused account (#38) keeps its login, an expired or revoked one links again; anything else (a Spotify
+  // hiccup, the network) keeps the login and tries the speaker again in a minute.
+  p.addListener('authentication_error', function () {
+    speakerFail('CLEARANCE REJECTED');
+    function later() { log('SPEAKER: RETRYING IN 1 MIN'); setTimeout(function () { if (speaker.state === 'failed' && link.stored()) { resetSpeaker(); startSpeaker(); } }, 60000); }
+    accessToken().then(function (tok) {
+      return request('GET', 'https://api.spotify.com/v1/me/player', { Authorization: 'Bearer ' + tok });
+    }).then(function (r) {
+      if (r.status === 403) refused(r.json); else if (r.status === 401) relink(); else later();
+    }, function (e) { if (e && e.relogin) relink(); else later(); });
+  });
   p.addListener('account_error', function () { speakerFail('NEEDS PREMIUM CLEARANCE'); });
   p.addListener('playback_error', function (e) { log('SPEAKER PLAYBACK ERROR: ' + e.message.toUpperCase()); });
   p.addListener('autoplay_failed', function () { // the TV wants a key press before it plays sound
@@ -657,15 +700,12 @@ function pollMusic(retried) {
   }).then(function (r) {
     if (r.status === 401 && !retried) { music.token = null; return pollMusic(true); }
     if (r.status === 429) { music.backoffUntil = Date.now() + 30000; return; }
+    if (r.status < 300 && (music.status === 'refused' || music.status === 'retrying')) granted();
     if (r.status === 204 || (r.status === 200 && (!r.json || !r.json.item))) {
       if (music.status !== 'idle') log('AUDIO: DEAD AIR');
       music.status = 'idle'; music.item = null; renderMusic(); return;
     }
-    if (r.status === 403) { // dev-mode Spotify apps refuse accounts not listed under User Management
-      log('ACCOUNT NOT ON THE VAULT ROSTER · ADD IT UNDER USER MANAGEMENT');
-      relink();
-      return;
-    }
+    if (r.status === 403) { refused(r.json); return; } // #38: not on the roster; the login stays
     if (r.status !== 200) throw new Error('player HTTP ' + r.status);
     var j = r.json;
     music.item = j.item; music.device = j.device; music.playing = j.is_playing;
@@ -683,9 +723,44 @@ function pollMusic(retried) {
       relink();
       return;
     }
+    if (music.status === 'refused') return; // still refused as far as we know: ACCESS DENIED stays, the next poll tells
     if (music.status !== 'error') log('AUDIO LINK FAILURE: ' + e.message);
     if (!music.item) { music.status = 'error'; renderMusic(); }
   });
+}
+
+/* #38: Spotify refuses the account. A development-mode Spotify app answers 403 to every account that isn't
+   listed under the app's User Management (at most 5). The login stays (no new glyph, no loop): W-02 says what
+   to do, polls once a minute, and OK retries at once. Settings › Audio still switches or unlinks the account. */
+function refused(j) {
+  var msg = (j && j.error && j.error.message) || '', again = music.status === 'refused' || music.status === 'retrying';
+  music.roster = !msg || /regist|dashboard|developer|user management/i.test(msg); // only blame the roster when it is that
+  music.refuseMsg = msg;
+  if (music.status === 'retrying') log(music.roster ? 'STILL NOT ON THE ROSTER' : 'STILL REFUSED');
+  else if (!again) log(music.roster ? 'ACCESS DENIED · ACCOUNT NOT ON THE ROSTER · ADD IT UNDER USER MANAGEMENT'
+    : 'SPOTIFY REFUSED ACCESS: ' + msg.toUpperCase());
+  music.status = 'refused'; music.item = null;
+  music.backoffUntil = Date.now() + 60000;
+  renderMusic();
+}
+function granted() {
+  log('ACCESS GRANTED · WELCOME TO THE ROSTER');
+  music.backoffUntil = 0;
+  if (speaker.state === 'failed' || speaker.state === 'off') { resetSpeaker(); startSpeaker(); }
+}
+function retryAccess() {
+  music.status = 'retrying'; music.backoffUntil = 0;
+  log('RETRYING CLEARANCE');
+  renderMusic();
+  pollMusic();
+}
+
+// The key W-02's prompts name: OK on the remote, a tap on W-02 on a touch screen (touch.js, #14)
+function okWord() { return window.touch && touch.on ? 'TAP' : 'OK'; }
+// W-02 is waiting for OK: the TV wants a key press for sound, a refused account (#38), or a dead glyph
+function wantsOk() {
+  return speaker.needsKey || music.status === 'refused' ||
+    ((link.state === 'expired' || link.state === 'failed') && !link.stored() && !linkSkipped());
 }
 
 function artistNames(item) {
@@ -881,13 +956,18 @@ function renderMusic() {
   $('track-meta').classList.remove('waiting');
   var msgs = {
     idle: ['DEAD AIR', 'BROADCAST FROM ANY SPOTIFY DEVICE', 'CALM'],
-    error: ['AUDIO LINK DOWN', 'SIGNAL LOST IN THE STATIC · RETRYING', 'ERR']
+    error: ['AUDIO LINK DOWN', 'SIGNAL LOST IN THE STATIC · RETRYING', 'ERR'],
+    refused: music.roster
+      ? ['ACCESS DENIED', 'NOT ON THE ROSTER · OWNER ADDS IT: SPOTIFY DASHBOARD › USER MANAGEMENT (MAX 5) · ' + okWord() + ' RETRIES', 'DENIED']
+      : ['ACCESS DENIED', 'SPOTIFY REFUSED THIS ACCOUNT · ' + okWord() + ' RETRIES', 'DENIED'],
+    retrying: ['ACCESS DENIED', 'RETRYING CLEARANCE', 'SYNCING']
   };
   if (!it || msgs[music.status]) {
     var m = msgs[music.status] || msgs.idle;
     rowsView(false);
     setTrack(m[0], true);
     $('track-meta').textContent = m[1];
+    $('track-meta').classList.toggle('waiting', music.status === 'retrying');
     $('track-time').textContent = '';
     $('sys-audio').textContent = m[2];
     drawWave(null, 0, false);
@@ -898,7 +978,7 @@ function renderMusic() {
   // why the TV is silent, when we know: it wants a key press, or its connection to Spotify dropped
   var here = onTv() || (speaker.everReady && music.device && music.device.name === PLAYER_NAME);
   if (!here) speaker.needsKey = false;
-  var why = !here ? '' : speaker.needsKey ? 'PRESS OK TO OPEN THE SPEAKERS' : speaker.state === 'connecting' ? 'SIGNAL LOST · REROUTING' : '';
+  var why = !here ? '' : speaker.needsKey ? (okWord() === 'OK' ? 'PRESS OK' : 'TAP HERE') + ' TO OPEN THE SPEAKERS' : speaker.state === 'connecting' ? 'SIGNAL LOST · REROUTING' : '';
   var p = layout.panel('TV'), fresh = !(p && p.classList.contains('rows')); // rows coming up: all at once
   rowsView(true);
   if (trk.target !== it.name) setTrack(it.name, false);
@@ -906,7 +986,7 @@ function renderMusic() {
   setRow('row-operator', artistNames(it), !fresh);
   setRow('row-archive', album, false);
   $('track-meta').textContent = '';
-  $('sys-audio').textContent = why ? (speaker.needsKey ? 'PRESS OK' : 'REROUTING') :
+  $('sys-audio').textContent = why ? (speaker.needsKey ? (okWord() === 'OK' ? 'PRESS OK' : 'TAP W-02') : 'REROUTING') :
     music.playing ? (onTv() ? 'BROADCASTING' : 'ON AIR') : 'HOLDING PATTERN';
   renderAudFull(it);
   musicTick();
@@ -1063,6 +1143,7 @@ document.addEventListener('keydown', function (e) {
     case 39: stepCard(1); break;                                                         // right: 7-day card forward
     case 13:                                                                             // OK
       if (speaker.needsKey) { soundOn(); break; }
+      if (music.status === 'refused') { retryAccess(); break; }                         // #38: try the same login again
       if ((link.state === 'expired' || link.state === 'failed') && !link.stored() && !linkSkipped()) { newLinkCode(); break; }
       log('MANUAL REFRESH'); load(); break;
     case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause

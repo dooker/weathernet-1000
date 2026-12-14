@@ -7,6 +7,42 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
+## Unreleased
+
+- **UNITY, a fifth theme:** the public weather service of a spotless tomorrow. The first light theme: a white screen,
+  clinical blue lines, deep navy readings, Exo 2 lettering, and a loader that speaks for the Ministry of Clear Skies.
+  A steady picture whatever the flicker setting says: no scanlines, glow, flicker, glitch or channel static.
+  Settings › Display says so on the flicker row. The phone's login page takes it too.
+- **IMPERIUM, a sixth theme:** a sanctified cogitator of the Adeptus Meteorologica, in the Imperium's own colours:
+  Imperial gold frames with crimson rivets, bone-white readings, red wax purity seals on the panels, the log on a green
+  cogitator screen, the aquila over the loader and skulls on the grille. Cinzel capitals; titles in Space Marine,
+  a fan-made 40K face with Ä, Ö and Å added. Its licence terms are unknown, so it stays out of git
+  (`dev/space-marine-font.py` makes it) and titles fall back to Cinzel Decorative without it. The loader chants
+  litanies and ends with THE EMPEROR PROTECTS. The phone's login page takes it too.
+- **The screen glitch is shorter, rarer and has its own switch:** a burst is 3 or 4 quick frames (about a fifth of a
+  second, was 0.7 s) every 2 to 5 minutes (was 25 to 70 s), and hits twice less often. A key press ends a burst at
+  once, and none starts while keys are being pressed ([#39](https://github.com/dooker/weathernet-1000/issues/39)).
+  Settings › Display › SCREEN GLITCH turns it on or off, kept per theme: on by default in SENTINEL, BBS and IMPERIUM,
+  off in CLASSIC, BUNKER and UNITY. SCREEN FLICKER no longer switches the glitch.
+- **A Spotify account that isn't on the roster says so** ([#38](https://github.com/dooker/weathernet-1000/issues/38)):
+  W-02 shows ACCESS DENIED and what to do (the app's owner adds the account under User Management in the Spotify
+  Developer Dashboard, at most 5). The login stays: no new glyph on every refusal. It checks again once a minute, and
+  OK retries at once. The phone's login page says the same, with a link to the Dashboard.
+- **Buttons you can read from the sofa** ([#40](https://github.com/dooker/weathernet-1000/issues/40)): the button row
+  is bigger, in the main colour, each button outlined; the hint beside it is brighter.
+- **Old-TV channel change** ([#41](https://github.com/dooker/weathernet-1000/issues/41)): a burst of static and the
+  views' names on screen when Back rolls home or ▲ opens a full view. Plain CH presses stay instant. It follows SCREEN GLITCH.
+- **The week's temperature as a line:** W-01 at full height runs the whole week's temperature, hour by hour, through
+  the 7 day boxes, one scale for the week, with a dot on each day's warmest and coldest hour and NOW marked in today's
+  box. It replaces the small range bars.
+- **Touch** ([#14](https://github.com/dooker/weathernet-1000/issues/14)): on a tablet or phone, swipe ◀ ▶ on the 7-day
+  card, swipe ▲ ▼ on the views to roll them, double-tap for the full view, tap the place name to set the position, tap
+  keys and matches in the position panel, swipe down to close it or Settings. A portrait phone asks to be turned sideways.
+- **Dev shell for the TV** ([#16](https://github.com/dooker/weathernet-1000/issues/16)): `./deploy.sh --dev-shell weathernet-1000`
+  installs a page that opens the app from `python3 -I dev/server.py --lan` on the computer, so a save shows on the TV
+  without a build. `./deploy.sh weathernet-1000` puts the normal app back.
+- The channel roller and its seven views are no longer a proof of concept ([#13](https://github.com/dooker/weathernet-1000/issues/13), closes [#12](https://github.com/dooker/weathernet-1000/issues/12)).
+
 ## 1.4.0 (preview), 2026-12-12
 
 More to watch: the channel key rolls through seven views, five of them live data from free sources, and any view

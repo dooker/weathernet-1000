@@ -77,6 +77,8 @@
 /* two-tone themes (#25): the numbers in the second tone; classic keeps them red */
 .theme-red .bt-clock b, .theme-red .bt-stats b, .theme-red .bt-readout b, .theme-red .bt-brand b small,
 .theme-green .bt-clock b, .theme-green .bt-stats b, .theme-green .bt-readout b, .theme-green .bt-brand b small,
-.theme-yellow .bt-clock b, .theme-yellow .bt-stats b, .theme-yellow .bt-readout b, .theme-yellow .bt-brand b small {
+.theme-yellow .bt-clock b, .theme-yellow .bt-stats b, .theme-yellow .bt-readout b, .theme-yellow .bt-brand b small,
+.theme-unity .bt-clock b, .theme-unity .bt-stats b, .theme-unity .bt-readout b, .theme-unity .bt-brand b small,
+.theme-imperium .bt-clock b, .theme-imperium .bt-stats b, .theme-imperium .bt-readout b, .theme-imperium .bt-brand b small {
   color: var(--accent); text-shadow: 0 0 14px rgba(var(--accent-rgb), .45);
 }

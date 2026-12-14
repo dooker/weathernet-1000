@@ -1,4 +1,4 @@
-/* W-07 SEI · Seismic monitor (#13 proof of concept). Data: the USGS earthquake feed (earthquake.usgs.gov), no key.
+/* W-07 SEI · Seismic monitor (#13). Data: the USGS earthquake feed (earthquake.usgs.gov), no key.
 
    A world map of dots from 80N to 60S, every earthquake of magnitude 4.5 and up in the past week as a ring sized
    by its magnitude, the last day's lit and pulsing, older ones dimmer. In a slot of the roller (half height): the

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- The dev shell (#16): installed on the TV by `./deploy.sh --dev-shell weathernet-1000`, never the normal app.
+     It opens the app from the computer's dev server (`python3 -I dev/server.py --lan`), so a save on the computer
+     reloads the app on the TV too (the dev server's live reload), with no build. deploy.sh writes the server's address over __DEV_URL__.
+     `./deploy.sh weathernet-1000` puts the normal app back (same app id: the TV keeps one WeatherNet 1000). -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>WeatherNet 1000 (dev shell)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #070000; color: #ff3322; font: 34px/1.6 monospace; letter-spacing: 4px; }
+  main { position: absolute; left: 160px; right: 160px; top: 300px; }
+  h1 { font-size: 46px; font-weight: normal; color: #ffe2a3; margin: 0 0 30px; }
+  .dim { color: #8a3020; }
+</style>
+</head>
+<body>
+<main>
+  <h1>WEATHERNET 1000 · DEV SHELL</h1>
+  <div id="st">CALLING THE DEV SERVER AT <span id="url"></span></div>
+  <div class="dim">OK RETRIES NOW · BACK CLOSES · <code>./deploy.sh weathernet-1000</code> PUTS THE NORMAL APP BACK</div>
+</main>
+<script>
+  'use strict';
+  var URL = '__DEV_URL__', tries = 0, timer = 0;
+  document.getElementById('url').textContent = URL;
+  // The app registers these itself; a page from the network may not reach the TV's API, so ask here too.
+  try {
+    ['ChannelUp', 'ChannelDown', 'MediaPlay', 'MediaPause', 'MediaPlayPause'].forEach(function (k) { tizen.tvinputdevice.registerKey(k); });
+  } catch (e) { /* not on a TV */ }
+  function call() {
+    clearTimeout(timer);
+    tries++;
+    var x = new XMLHttpRequest();
+    x.open('GET', URL + 'index.html?devshell=' + Date.now());
+    x.timeout = 3000;
+    x.onload = function () { if (x.status === 200) location.replace(URL + '?devshell'); else fail('HTTP ' + x.status); };
+    x.onerror = function () { fail('NO ANSWER'); };
+    x.ontimeout = function () { fail('NO ANSWER IN 3 S'); };
+    x.send();
+  }
+  function fail(why) {
+    document.getElementById('st').innerHTML = 'DEV SERVER UNREACHABLE (' + why + ', TRY ' + tries + ')<br>' +
+      'ON THE COMPUTER: <code>python3 -I dev/server.py --lan</code>, SAME NETWORK AS THE TV · ' + URL + '<br>RETRYING IN 5 S';
+    timer = setTimeout(call, 5000);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode === 13) call();
+    if (e.keyCode === 10009) { try { tizen.application.getCurrentApplication().exit(); } catch (err) { /* not on a TV */ } }
+  });
+  call();
+</script>
+</body>
+</html>
