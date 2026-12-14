@@ -13,6 +13,7 @@ the app asks the viewer for it on the TV and remembers the answer in the TV's ap
 | Location | The loader estimates it from the internet address and marks it [APPROX]; if that fails, the position popup asks (built) | Yes: the weather needs it |
 | Spotify login | The music panel shows "UPLINK SPOTIFY" with a glyph (a QR code) ([#8](https://github.com/dooker/weathernet-1000/issues/8), in 1.3.0) | No: weather works without it. SKIP AUDIO in the button row or Settings › Audio hides the prompt and brings it back (#11) |
 | Spotify login expired or revoked | The same glyph, titled "UPLINK LOST" | No |
+| Music without a Spotify login | Online radio, no login ([#45](https://github.com/dooker/weathernet-1000/issues/45)) | No |
 | Settings (flicker, glitch, saved places, profiles, theme) | Sensible defaults: flicker on, theme CLASSIC, the glitch on only in SENTINEL, BBS and IMPERIUM | No |
 
 Every prompt needs a working state for: waiting for the viewer, in progress, failed (with retry), skipped,
@@ -32,14 +33,16 @@ ships. A new issue goes where it fits (see [Working with issues](#working-with-i
 - [ ] [#22](https://github.com/dooker/weathernet-1000/issues/22) OK starts the sound when the TV blocks it (built, needs the TV check once the TV blocks sound)
 - [ ] [#19](https://github.com/dooker/weathernet-1000/issues/19) Spotify stops on the TV after a while (watching 1.2.0 on the TV; #20 to #22 are its sure fixes)
 
-### 2. Spotify login on the TV
+### 2. Music on the TV
 
-Removes the built-in login, the last personal data in the app package. The QR login (#8) works but isn't good enough
-(decided 2026-12-14): the linking gets redesigned first, and #9 waits for that.
+Spotify allows at most 5 accounts per developer app, and asking every listener to make their own app was ruled out
+(decided 2026-12-14). So Spotify stays for the household, and online radio (#45) is the music for everyone else:
+it comes before #9, which now serves only the household's accounts.
 
 - [x] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code (released in 1.3.0)
 - [x] [#38](https://github.com/dooker/weathernet-1000/issues/38) A new Spotify account can be added: say clearly when it isn't on the roster (built: ACCESS DENIED, the login stays, OK retries; next version; check on the TV)
-- [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (waits for the linking redesign)
+- [ ] [#45](https://github.com/dooker/weathernet-1000/issues/45) Online radio in W-02: music for anyone, no login and no limit on listeners
+- [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (household only, up to 5 on the roster; after #45)
 
 ### 3. Settings screen
 
@@ -68,7 +71,7 @@ Buttons first: they decide how every action is reached, so pages and touch build
 The same console on a laptop. Comes after the Spotify login (#8), so no personal login is packaged, and after
 the buttons (#17), so a mouse can press everything.
 
-- [ ] [#26](https://github.com/dooker/weathernet-1000/issues/26) Run the app on a laptop: a desktop version you start with a double-click (waits for the Spotify linking redesign)
+- [ ] [#26](https://github.com/dooker/weathernet-1000/issues/26) Run the app on a laptop: a desktop version you start with a double-click (needs #8; anyone gets music through #45's radio)
 
 ### 6. Any time: look and small extras
 
