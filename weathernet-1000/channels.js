@@ -1,4 +1,4 @@
-/* The view roller (#13, proof of concept; decided 2026-12-12): CH ▲ ▼ move the views one per press, like a roller.
+/* The view roller (#13; decided 2026-12-12, all seven views kept 2026-12-14): CH ▲ ▼ move the views one per press, like a roller.
 
    The views sit on one loop (layout.js ROLLER, top to bottom): … SEI, ORB, AUR, RAD, AIR, MET, AUD … Two show at
    a time, top and bottom; MET and AUD are home. CH ▲: the top view rolls down into the bottom slot, the bottom one
@@ -15,11 +15,11 @@
    next view at full height (the roller moves one view, the bottom slot stays away). Live views draw again for the
    new size (live.js); MET and AUD just get a taller panel for now.
 
-   STATIC_BURST: the old-TV channel change tried first (static over the screen and the views' names on screen,
-   #41). Off; true brings it back on every roll. */
+   The old-TV channel change (#41): a burst of static and the views' names on screen, only on a jump: Back to
+   home, and ▲ opening a full view. Plain CH presses stay instant. It follows Settings › Display › SCREEN GLITCH
+   (display.js), and never runs with reduced motion. */
 'use strict';
 var channels = (function () {
-  var STATIC_BURST = false;
   var order = layout.roller, n = order.length, cur = layout.home, STEP = layout.step, ROLL_MS = 450;
   var NAMES = { TV: 'AUD' }; // a view's tag where it differs from its id
   var FULL_H = layout.fullHeight, HALF_H = layout.slots[0].h, FULL_STEP = FULL_H + 2 * layout.pad; // a full roll leaves the box
@@ -32,7 +32,10 @@ var channels = (function () {
   function top() { return order[cur]; }
   function bottom() { return order[idx(cur + 1)]; }
   function label() { return full ? name(top()) : name(top()) + ' · ' + name(bottom()); }
-  function hint() { return 'CH ▲▼ ' + label() + (full ? ' · ▲ BACK' : ' · ▲ FULL'); }
+  function hint() { // touch.js (#14): swipes and a double tap instead of keys
+    if (window.touch && touch.on) return 'SWIPE ▲▼ ' + label() + (full ? ' · 2× TAP BACK' : ' · 2× TAP FULL');
+    return 'CH ▲▼ ' + label() + (full ? ' · ▲ BACK' : ' · ▲ FULL');
+  }
   function panel(id) { return layout.panel(id); }
   function place(id, k, animate) {
     var el = panel(id);
@@ -58,6 +61,7 @@ var channels = (function () {
     live.refit(t);
     place(b, 2, true);
     full = true;
+    jumped();
     done(function () { panel(b).classList.add('off-roll'); live.hide(b); });
     log('FULL VIEW: ' + name(t), true);
   }
@@ -105,7 +109,6 @@ var channels = (function () {
     void e.offsetWidth; // start the entering panel from outside the box before it moves
     [enter, stay, leave].forEach(function (id) { panel(id).classList.add('rolling'); });
     place(enter, kIn[1], true); place(stay, kStay, true); place(leave, kOut, true);
-    if (STATIC_BURST) burst();
     setTimeout(function () {
       panel(leave).classList.add('off-roll');
       live.hide(leave);
@@ -143,12 +146,17 @@ var channels = (function () {
       e.preventDefault(); e.stopImmediatePropagation();
       if (idx(cur + 1) === layout.home) roll(1); else if (idx(cur - 1) === layout.home) roll(-1);
       else { jump(layout.home); log('ON SCREEN: ' + label(), true); }
+      jumped(name(order[layout.home]) + ' · ' + name(order[idx(layout.home + 1)])); // home, even if the roll waits
     }
   }, true);
 
-  /* ---------- #41: the old-TV channel change, kept for later ---------- */
+  /* ---------- #41: the old-TV channel change, on a jump ---------- */
   var stage = document.getElementById('stage'), osd = null, noise = null, osdTimer = 0, staticTimer = 0;
-  function burst() {
+  function jumped(text) {
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (window.display && display.glitchOn() && !calm) burst(text || label());
+  }
+  function burst(text) {
     if (!osd) {
       osd = document.createElement('div'); osd.className = 'ch-osd'; stage.appendChild(osd);
       noise = document.createElement('canvas'); noise.className = 'ch-static'; noise.width = 240; noise.height = 135; stage.appendChild(noise);
@@ -158,7 +166,7 @@ var channels = (function () {
     clearInterval(staticTimer);
     noise.classList.add('on'); frame();
     staticTimer = setInterval(function () { if (++f >= 4) { clearInterval(staticTimer); noise.classList.remove('on'); } else frame(); }, 60);
-    osd.textContent = label(); osd.classList.add('on');
+    osd.textContent = text; osd.classList.add('on');
     clearTimeout(osdTimer); osdTimer = setTimeout(function () { osd.classList.remove('on'); }, 2000);
   }
 

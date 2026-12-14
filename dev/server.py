@@ -2,6 +2,9 @@
 
 Run:  python3 -I dev/server.py            then open http://127.0.0.1:8770
       python3 -I dev/server.py --port 9000
+      python3 -I dev/server.py --lan      also for the TV's dev shell (#16): listens on the home network,
+                                          not only this computer. Install the shell once with
+                                          ./deploy.sh --dev-shell weathernet-1000
 
 - Saving a .css file swaps the styles in place; saving anything else reloads the page.
   After a reload the loader is skipped, unless the change was to boot.js or boot.css.
@@ -12,7 +15,8 @@ Run:  python3 -I dev/server.py            then open http://127.0.0.1:8770
   settings) and see the first launch again. Add ?noip to make the internet-address position
   lookup fail, which brings up the position popup in the loader.
 
-The helpers (dev/client.js) are added to pages by this server only; they never reach the TV.
+The helpers (dev/client.js) are added to pages by this server only; they never reach the installed TV app
+(the TV's dev shell, #16, loads pages from here, so it gets them and the live reload too).
 Standard library only.
 """
 import argparse, json, os, re, sys, threading, time
@@ -147,17 +151,38 @@ class Handler(SimpleHTTPRequestHandler):
             pass
 
 
+class Server(ThreadingHTTPServer):
+    # The page asks for about 20 files at once. The default queue of 5 waiting connections
+    # overflowed, and macOS resets the rest: scripts went missing ("layout is not defined").
+    request_queue_size = 128
+
+
+def lan_ip():
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))  # no packet is sent: this only picks the interface
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
 def main():
     ap = argparse.ArgumentParser(description="WeatherNet 1000 dev server with live reload.")
     ap.add_argument("--port", type=int, default=8770)
+    ap.add_argument("--lan", action="store_true", help="listen on the home network too, for the TV's dev shell (#16)")
     args = ap.parse_args()
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+        server = Server(("0.0.0.0" if args.lan else "127.0.0.1", args.port), Handler)
     except OSError:
         sys.exit(f"Port {args.port} is in use. Another dev server may be running; stop it or use --port.")
     server.daemon_threads = True
     threading.Thread(target=watch, daemon=True).start()
     print(f"WeatherNet 1000 dev server: http://127.0.0.1:{args.port}  (Ctrl-C to stop)", flush=True)
+    if args.lan:
+        print(f"  on the home network too: http://{lan_ip()}:{args.port}  (the TV's dev shell opens this)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

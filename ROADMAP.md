@@ -13,7 +13,7 @@ the app asks the viewer for it on the TV and remembers the answer in the TV's ap
 | Location | The loader estimates it from the internet address and marks it [APPROX]; if that fails, the position popup asks (built) | Yes: the weather needs it |
 | Spotify login | The music panel shows "UPLINK SPOTIFY" with a glyph (a QR code) ([#8](https://github.com/dooker/weathernet-1000/issues/8), in 1.3.0) | No: weather works without it. SKIP AUDIO in the button row or Settings › Audio hides the prompt and brings it back (#11) |
 | Spotify login expired or revoked | The same glyph, titled "UPLINK LOST" | No |
-| Settings (flicker, saved places, profiles, theme) | Sensible defaults: flicker on, theme CLASSIC | No |
+| Settings (flicker, glitch, saved places, profiles, theme) | Sensible defaults: flicker on, theme CLASSIC, the glitch on only in SENTINEL, BBS and IMPERIUM | No |
 
 Every prompt needs a working state for: waiting for the viewer, in progress, failed (with retry), skipped,
 and stored data from an older app version.
@@ -34,11 +34,12 @@ ships. A new issue goes where it fits (see [Working with issues](#working-with-i
 
 ### 2. Spotify login on the TV
 
-Removes the built-in login, the last personal data in the app package.
+Removes the built-in login, the last personal data in the app package. The QR login (#8) works but isn't good enough
+(decided 2026-12-14): the linking gets redesigned first, and #9 waits for that.
 
 - [x] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code (released in 1.3.0)
-- [ ] [#38](https://github.com/dooker/weathernet-1000/issues/38) A new Spotify account can be added: say clearly when it isn't on the roster (bug in #8's login; before #9, which adds more accounts)
-- [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (needs #8)
+- [x] [#38](https://github.com/dooker/weathernet-1000/issues/38) A new Spotify account can be added: say clearly when it isn't on the roster (built: ACCESS DENIED, the login stays, OK retries; next version; check on the TV)
+- [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (waits for the linking redesign)
 
 ### 3. Settings screen
 
@@ -47,7 +48,7 @@ Themes (#25) restyle everything, so anything built before them (#17, #18, #24) u
 - [x] [#11](https://github.com/dooker/weathernet-1000/issues/11) Settings screen: POSITION, PLACES, AUDIO, DISPLAY (next version)
 - [x] [#6](https://github.com/dooker/weathernet-1000/issues/6) Remove saved places (in Settings; next version)
 - [x] [#10](https://github.com/dooker/weathernet-1000/issues/10) The screen flickers a little: a switch in Settings (next version; check on the TV)
-- [ ] [#39](https://github.com/dooker/weathernet-1000/issues/39) A remote press during the screen glitch shows at once: the press cuts the glitch short (bug in #10's glitch; before the next version ships)
+- [x] [#39](https://github.com/dooker/weathernet-1000/issues/39) A remote press during the screen glitch shows at once: the press cuts the glitch short (built, with a shorter, rarer glitch and its own switch per theme; next version; check on the TV)
 - [x] [#25](https://github.com/dooker/weathernet-1000/issues/25) Themes: CLASSIC, SENTINEL red, BUNKER green, BBS yellow, saved on the TV (next version; check on the TV)
 
 ### 4. Navigation and more views
@@ -56,18 +57,18 @@ Buttons first: they decide how every action is reached, so pages and touch build
 
 - [x] [#17](https://github.com/dooker/weathernet-1000/issues/17) Legend becomes buttons: arrows and OK only, shorter views (next version)
 - [x] [#7](https://github.com/dooker/weathernet-1000/issues/7) "Play on TV" from the Samsung Smart Remote (solved by #17: PLAY ON TERMINAL; next version)
-- [ ] [#40](https://github.com/dooker/weathernet-1000/issues/40) Buttons and controls are easy to see from the sofa: bigger, brighter or both (restyles #17's row; before #14, which taps them)
-- [ ] [#12](https://github.com/dooker/weathernet-1000/issues/12) Pages of panels: room for more views
-- [ ] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views, and live-data views to fill the channels (proof of concept in 1.4.0: the roller, five live views, full view; still to decide which views stay; needs #12; a VIEWS button in #17 for remotes without CH)
-- [ ] [#41](https://github.com/dooker/weathernet-1000/issues/41) Channel change like an old TV: a burst of static and the channel number on screen (idea, tried in #13's proof of concept)
-- [ ] [#14](https://github.com/dooker/weathernet-1000/issues/14) Swiping and tapping on a tablet or phone (taps the #17 buttons)
+- [x] [#40](https://github.com/dooker/weathernet-1000/issues/40) Buttons and controls are easy to see from the sofa: bigger and brighter (next version; check on the TV)
+- [x] [#12](https://github.com/dooker/weathernet-1000/issues/12) Pages of panels: room for more views (solved by #13's roller)
+- [x] [#13](https://github.com/dooker/weathernet-1000/issues/13) Channel key changes views, and live-data views to fill the channels (in 1.4.0; all seven views stay, decided 2026-12-14)
+- [x] [#41](https://github.com/dooker/weathernet-1000/issues/41) Channel change like an old TV: static and the views' names, only on a jump (Back home, full view), with the glitch switch (next version)
+- [x] [#14](https://github.com/dooker/weathernet-1000/issues/14) Swiping and tapping on a tablet or phone; a portrait phone asks to be turned (next version)
 
 ### 5. Laptop app
 
 The same console on a laptop. Comes after the Spotify login (#8), so no personal login is packaged, and after
 the buttons (#17), so a mouse can press everything.
 
-- [ ] [#26](https://github.com/dooker/weathernet-1000/issues/26) Run the app on a laptop: a desktop version you start with a double-click (needs #8)
+- [ ] [#26](https://github.com/dooker/weathernet-1000/issues/26) Run the app on a laptop: a desktop version you start with a double-click (waits for the Spotify linking redesign)
 
 ### 6. Any time: look and small extras
 
@@ -83,7 +84,7 @@ No order: each stands on its own.
 
 ### Dev tools
 
-- [ ] [#16](https://github.com/dooker/weathernet-1000/issues/16) See changes on the TV without building
+- [x] [#16](https://github.com/dooker/weathernet-1000/issues/16) See changes on the TV without building: `./deploy.sh --dev-shell` (built; check on the TV)
 
 ## Working with issues
 

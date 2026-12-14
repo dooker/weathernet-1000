@@ -80,7 +80,7 @@ var layout = (function () {
     }
   };
 
-  // Live views (proof of concept for #13): free APIs, no key. Each draws into its own canvas (live/*.js).
+  // Live views (#13): free APIs, no key. Each draws into its own canvas (live/*.js).
   function live(id, pid, name, source, title) {
     VIEWS[id] = {
       id: id, pid: pid, name: name, source: source, live: true,
