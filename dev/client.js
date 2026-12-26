@@ -40,7 +40,7 @@
   window.addEventListener('keydown', function (e) {
     if (e.wnDev || e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target;
-    var field = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) || (window.places && places.isOpen()); // the position popup types too
+    var field = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) || (window.places && places.isOpen()) || (window.stations && stations.isOpen()); // the position and station popups type too
     if (field && e.key !== 'Escape') return; // typing stays typing; Esc still works as Back
     var code = KEYS[e.key];
     if (!code) return;

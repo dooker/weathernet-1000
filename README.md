@@ -25,6 +25,7 @@ a boot sequence, and a CRT switch-off when you leave.
   SENTINEL, BUNKER, BBS, UNITY, IMPERIUM), the screen flicker and the screen glitch.
 - **Music:** what Spotify is playing on your account. The TV also shows up in Spotify as a speaker,
   "WeatherNet 1000", and takes the sound when the app starts (Spotify Premium needed for sound).
+- **Radio:** online stations with no login, on a dial of their own (W-08 FM): saved stations, search and auto search.
 - **Start-up:** a boot sequence where weather satellites answer one by one and the real forecast models
   behind Open-Meteo report their latest run.
 - **Back:** lets the 7-day card rotate again if you stepped it with ◀ ▶; otherwise it closes the app with a CRT switch-off.
@@ -122,7 +123,7 @@ at the bottom of the sidebar.
 
 | Path | What it is |
 | --- | --- |
-| `weathernet-1000/` | The TV app: `index.html`, `app.js` (weather, music, remote), `boot.js` (start-up sequence), `places.js` (position and its popup), `layout.js` (which view goes where), `style.css`, `config.xml` |
+| `weathernet-1000/` | The TV app: `index.html`, `app.js` (weather, music, remote), `boot.js` (start-up sequence), `places.js` (position and its popup), `radio.js` (online radio), `stations.js` (its search), `layout.js` (which view goes where), `style.css`, `config.xml` |
 | `deploy.sh`, `debug.sh`, `tv-env.sh` | Build and install on the TV, debug mode, shared settings |
 | `sdbrelay.py` | Forwards a local port to the TV's developer port |
 | `docs/login.html` | The phone page of the Spotify link, on GitHub Pages |
@@ -135,7 +136,7 @@ at the bottom of the sidebar.
 ## Credits
 
 Weather data by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Place search by Open-Meteo geocoding and
-[Nominatim](https://nominatim.org), data © OpenStreetMap contributors (ODbL). Not affiliated with Samsung or Spotify.
+[Nominatim](https://nominatim.org), data © OpenStreetMap contributors (ODbL). Radio stations: [Radio Browser](https://www.radio-browser.info/). Not affiliated with Samsung or Spotify.
 
 ## Licence
 

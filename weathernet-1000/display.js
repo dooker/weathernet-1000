@@ -182,6 +182,7 @@ var display = (function () {
       phases: ['Cold front', 'Acquiring targets', 'Storm front locked', 'Sky-aware'],
       foot: ['Human forecaster: tolerated', 'Human forecaster: terminated'],
       locating: 'ACQUIRING TARGET',
+      radio: 'INTERCEPTS',
       uplink: 'UPLINK SPOTIFY', steps: ['SCAN THE GLYPH WITH YOUR HANDHELD', 'AUTHENTICATE WITH SPOTIFY COMMAND', 'AUDIO FEED IS CAPTURED HERE']
     },
     green: {
@@ -202,6 +203,7 @@ var display = (function () {
       phases: ['Morning broadcast', 'Raising the antenna', 'Storm drill', 'All clear'],
       foot: ['Shelter morale: excellent', 'Shelter morale: mandatory'],
       locating: 'FINDING YOUR SHELTER',
+      radio: 'SHELTER RADIO',
       uplink: 'MUSIC FOR MORALE', steps: ['POINT YOUR HANDHELD AT THE GLYPH', 'SIGN IN WITH SPOTIFY, CITIZEN', 'CHEERFUL MUSIC PLAYS RIGHT HERE']
     },
     yellow: {
@@ -222,6 +224,7 @@ var display = (function () {
       phases: ['Dialling', 'Handshaking', 'Downloading', 'Connected'],
       foot: ['Sysop: available', 'Sysop: away'],
       locating: 'DIALLING',
+      radio: 'RADIO.EXE',
       uplink: 'UPLINK SPOTIFY', steps: ['SCAN THE GLYPH WITH YOUR HANDHELD', 'LOG ON TO SPOTIFY', 'AUDIO STREAMS IN AT 2400 BAUD']
     },
     unity: {
@@ -242,6 +245,7 @@ var display = (function () {
       phases: ['Morning anthem', 'Wellness check', 'Purifying the sky', 'Approved'],
       foot: ['Unity · Purity · Prosperity', 'Dissent reported: none'],
       locating: 'ASSIGNING YOUR SECTOR',
+      radio: 'STATE RADIO',
       uplink: 'APPROVED MUSIC', steps: ['SCAN THE GLYPH WITH YOUR HANDHELD', 'SIGN IN TO SPOTIFY, CITIZEN', 'APPROVED MUSIC PLAYS RIGHT HERE']
     },
     imperium: {
@@ -262,6 +266,7 @@ var display = (function () {
       phases: ['Litany of ignition', 'Rites of the auspex', 'Warp storm inbound', 'Sanctified'],
       foot: ['Heresy detected: none', 'Heresy detected: purged'],
       locating: 'CONSULTING THE ASTRONOMICAN',
+      radio: 'VOX-CASTER',
       uplink: 'VOX-LINK TO SPOTIFY', steps: ['PRESENT YOUR DATA-SLATE TO THE SIGIL', 'SWEAR FEALTY TO SPOTIFY', 'HOLY HYMNS RESOUND FROM THIS COGITATOR']
     }
   };

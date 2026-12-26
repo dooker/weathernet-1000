@@ -633,6 +633,7 @@ function createPlayer() {
     renderMusic();
   });
   p.addListener('player_state_changed', function (s) {
+    if (s && !s.paused) radio.yieldTo(false); // one sound at a time (#45)
     if (s && !s.paused && speaker.needsKey) { speaker.needsKey = false; renderMusic(); } // sound is on
   });
   p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TERMINAL (' + e.message + ')'); });
@@ -664,6 +665,7 @@ function onTv() { return !!(speaker.deviceId && music.device && music.device.id 
 // Play key: start sound on the TV, or pause/resume when it already plays here.
 function playHere() {
   if (DEMO) return;
+  radio.yieldTo(true); // the viewer wants Spotify: the radio stops (#45)
   if (window.boot && !boot.done()) { boot.after(playHere); return; } // no sound until the loader is gone
   if (speaker.state === 'nologin') { log('SPEAKER LOCKED · RE-UPLINK TO GRANT SOUND CLEARANCE'); return; }
   if (speaker.state === 'failed') { log('SPEAKER OFFLINE'); return; }
@@ -1104,6 +1106,7 @@ function quit() {
 function switchOff() {
   if (crt) { quit(); return; } // Back again: close at once
   crt = true;
+  radio.stop();
   document.body.className = 'crt-off';
   setTimeout(function () {
     quit();
@@ -1146,7 +1149,7 @@ document.addEventListener('keydown', function (e) {
       if (music.status === 'refused') { retryAccess(); break; }                         // #38: try the same login again
       if ((link.state === 'expired' || link.state === 'failed') && !link.stored() && !linkSkipped()) { newLinkCode(); break; }
       log('MANUAL REFRESH'); load(); break;
-    case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause
+    case 415: case 19: case 10252: if (!radio.playKey()) playHere(); break;              // Play / Pause / Play-Pause: the radio's when it played last
     case 10009:                                                                          // Back
       if (car.pinned && state.data) { car.pinned = false; renderCarousel(false); break; } // let the card rotate again
       switchOff();

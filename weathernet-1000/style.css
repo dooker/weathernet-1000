@@ -425,6 +425,7 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .set-list.compact .set-row .k { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 26px; }
 .set-list.compact .set-row .v { flex: none; }
 .set-list.compact .set-row.back { margin-top: 18px; }
+.set-list.tight .set-row { height: 58px; margin-bottom: 7px; } .set-list.tight .set-row.back { margin-top: 12px; } /* 8 stations, FIND STATION and Back (#45) */
 
 /* Screen flicker (#10, display.js), like an old tube: a soft dark band rolls down every 9 s, and every 8 to
    25 s the picture stutters for .35 s. Off: steady, and the scanlines' own small flicker stops too. */
@@ -521,6 +522,51 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .aud-next { flex: 1; min-width: 0; padding-top: 6px; }
 .aud-next .lv-head { margin-bottom: 14px; }
 .aud-next .lv-list { font-size: 19px; gap: 14px; }
+
+/* W-08 FM: online radio (#45, radio.js): the station, the dial with its needle, the buttons; at full height the lists too */
+.fm-name { margin-top: 16px; }
+.fm-sub { display: flex; justify-content: space-between; gap: 40px; height: 36px; font-size: 22px; line-height: 36px; letter-spacing: 3px; white-space: nowrap; }
+.fm-sub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); text-shadow: var(--glow); }
+.fm-sub span.wait::after { content: "\2588"; margin-left: 10px; animation: blink 1s steps(1) infinite; }
+.fm-sub em { flex: none; font-style: normal; font-size: 18px; color: var(--label); }
+.fm-dial { position: relative; height: 150px; margin-top: 14px; border: 2px solid var(--mid); border-left-color: transparent; border-right-color: transparent; background: rgba(var(--ink-rgb), .05); }
+.fm-dial.focus { border-color: var(--lit); box-shadow: 0 0 16px rgba(var(--lit-rgb), .22); }
+.fm-fine { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: repeating-linear-gradient(90deg, rgba(var(--ink-rgb), .5) 0 2px, transparent 2px 16.5px); }
+.fm-st { position: absolute; top: 0; bottom: 0; width: 0; }
+.fm-st::before { content: ""; position: absolute; left: -1px; bottom: 0; width: 3px; height: 34px; background: var(--ink); }
+.fm-st span { position: absolute; left: 0; top: 14px; transform: translateX(-50%); max-width: 290px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 19px; line-height: 32px; letter-spacing: 2px; color: var(--ink); cursor: pointer; }
+.fm-st.lo span { top: 62px; }
+.fm-st:first-child span, .fm-st:nth-child(8) span { max-width: 250px; }
+.fm-st:first-child span { left: -78px; transform: none; } /* the edge ones stay inside the dial */
+.fm-st:nth-child(8) span { left: auto; right: -78px; transform: none; }
+.fm-st.on span { z-index: 3; padding: 0 10px; color: var(--lit); text-shadow: var(--lit-glow); background: var(--bg); box-shadow: 0 0 0 1px var(--lit); }
+.fm-needle { position: absolute; left: -2px; top: 0; bottom: 0; width: 5px; background: var(--mid); transition: transform .35s cubic-bezier(.35, .1, .25, 1); pointer-events: none; }
+.fm-dial.live .fm-needle { background: var(--lit); box-shadow: 0 0 12px rgba(var(--lit-rgb), .9), 0 0 30px rgba(var(--lit-rgb), .5); }
+.fm-dial.empty .fm-needle { opacity: 0; }
+.fm-acts { display: flex; gap: 12px; margin-top: 16px; }
+.fm-acts .btn.on { background: var(--lit); border-color: var(--lit); color: var(--bg); box-shadow: 0 0 14px rgba(var(--lit-rgb), .45); text-shadow: none; }
+.fm-acts .btn.hit { transform: translateY(2px); background: var(--flash); border-color: var(--flash); color: var(--bg); }
+.fm-acts .btn.off { opacity: .45; }
+.fm-lists { display: none; }
+.view-fm.full .fm-dial { height: 190px; }
+.view-fm.full .fm-st.lo span { top: 84px; }
+.view-fm.full .fm-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 28px; }
+.fm-lists > div { min-width: 0; }
+.fm-lists .lv-head { margin-bottom: 8px; }
+.fm-lists p { margin: 14px 0 0; font-size: 18px; line-height: 1.7; letter-spacing: 3px; color: var(--label); }
+.fm-lists div[data-id] { display: flex; align-items: center; gap: 14px; height: 43px; border-bottom: 1px solid var(--line); font-size: 21px; letter-spacing: 2px; white-space: nowrap; color: var(--ink); cursor: pointer; }
+.fm-lists b { flex: none; width: 22px; font-weight: normal; color: var(--lit); }
+.fm-lists span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fm-lists i { flex: none; margin-left: auto; font-style: normal; font-size: 16px; color: var(--label); }
+.fm-lists .on, .fm-lists .on i { color: var(--lit); text-shadow: var(--lit-glow); }
+/* the station panel (stations.js): the position panel's box; the keyboard and field are its */
+.st-in { flex: none; font-size: 46px; line-height: 1; letter-spacing: 6px; color: var(--lit); text-shadow: var(--lit-glow); }
+.st .pl-q { letter-spacing: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-star { flex: none; font-size: 26px; color: var(--mid); cursor: pointer; }
+.st-star.yes { color: var(--lit); text-shadow: var(--lit-glow); }
+html.touch .st-star { padding: 14px 18px 14px 0; }
+.st .pl-list .row { cursor: pointer; }
 
 /* Full height (▲, channels.js): SEI, ORB and AUR put their numbers under the map */
 .view-sei.full .lv, .view-orb.full .lv, .view-aur.full .lv, .view-air.full .lv { flex-direction: column; gap: 18px; }
@@ -734,3 +780,10 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .theme-imperium .bt-log div.faint, .theme-imperium .bt-log div.sub { color: #4f9a3a; }
 .theme-imperium .bt-log div.warn, .theme-imperium .bt-log div.err { color: #ff6a55; }
 .theme-imperium .bt-log .cur::after { color: var(--cog); }
+
+/* Radio (#45) in the themes with other letterings */
+.theme-classic .fm-st span { font-size: 15px; letter-spacing: 0; } .theme-classic .fm-sub { font-size: 18px; letter-spacing: 1px; } .theme-classic .fm-sub em { font-size: 15px; }
+.theme-classic .fm-lists div[data-id] { font-size: 17px; } .theme-classic .fm-lists i { font-size: 13px; }
+.theme-yellow .fm-st span { font-size: 26px; letter-spacing: 0; } .theme-yellow .fm-sub { font-size: 30px; } .theme-yellow .fm-sub em { font-size: 24px; }
+.theme-yellow .fm-name { font-size: 60px; line-height: 65px; } .theme-yellow .fm-lists div[data-id] { font-size: 28px; } .theme-yellow .fm-lists i { font-size: 21px; }
+.theme-yellow .fm-lists p { font-size: 24px; } .theme-yellow .st-in { font-size: 60px; }

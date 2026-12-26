@@ -6,6 +6,7 @@
    - POSITION opens the position popup (places.js); its Back, or a picked place, returns here.
    - PLACES: the saved places (#6). One opens a page to use it or remove it; the place in use can't be removed.
    - AUDIO: the Spotify login (#8): switch account, unlink, glyph on or off.
+   - RADIO: the saved stations (#45), radio.js. One opens a page to play it or remove it.
    - DISPLAY: theme (#25) and screen flicker (#10), from display.js; both change at once and are kept.
    Rows that forget something ask first. A mouse click or a tap picks and runs a row too. */
 'use strict';
@@ -45,6 +46,8 @@ var settings = (function () {
           info: 'THE PLACES YOU PICKED BEFORE, UP TO 8. USE ONE AGAIN, OR REMOVE THE ONES YOU NO LONGER NEED.' },
         { id: 'aud', label: 'AUDIO', value: accountText(), go: true, run: function () { go('audio'); },
           info: 'THE SPOTIFY UPLINK: WHICH ACCOUNT THIS TERMINAL LISTENS TO, SWITCH IT, UNLINK IT, OR RUN SILENT.' },
+        { id: 'radio', label: 'RADIO', value: radio.saved().length ? radio.saved().length + ' SAVED' : 'NONE SAVED', go: true, run: function () { go('radio'); },
+          info: 'ONLINE RADIO: NO LOGIN, APART FROM SPOTIFY. YOUR SAVED STATIONS, UP TO ' + radio.max + ', COME FIRST ON THE DIAL.' },
         { id: 'dsp', label: 'DISPLAY', value: display.theme().name, go: true, run: function () { go('display'); },
           info: 'THE THEME: COLOURS, LETTERING, FRAMES AND VOICE. AND THE SCREEN\'S FLICKER AND GLITCHES.' },
         { id: 'back', label: '◀ BACK', info: 'BACK TO THE CONSOLE.', run: close }
@@ -104,6 +107,30 @@ var settings = (function () {
       return r;
     } },
 
+    radio: { title: 'Settings › Radio', compact: true, rows: function () {
+      var r = radio.saved().map(function (s) {
+        var now = radio.current();
+        return { id: s.id, label: s.name, value: now && now.id === s.id && radio.status() === 'on' ? '● ON AIR' : '', go: true, run: function () { go('station', s.id); },
+          info: [s.tags, s.country].filter(Boolean).join(' · ').toUpperCase() + '. OK: PLAY IT OR REMOVE IT.' };
+      });
+      if (!r.length) r.push({ id: 'none', label: 'NO SAVED STATIONS', kind: 'info' });
+      r.push({ id: 'find', label: 'FIND STATION', go: true, run: openStations, info: 'SEARCH BY NAME, GENRE OR COUNTRY. ▶ ON A STATION SAVES IT, OK PLAYS IT.' });
+      r.push({ id: 'back', label: '◀ BACK', info: 'BACK TO SETTINGS.', run: back });
+      return r;
+    } },
+
+    station: { title: function (id) { var s = savedStation(id); return 'Settings › Radio › ' + (s ? s.name : ''); }, rows: function (id) {
+      var s = savedStation(id);
+      if (!s) return [{ id: 'gone', label: 'REMOVED', kind: 'info' }, { id: 'back', label: '◀ BACK', info: 'BACK TO RADIO.', run: back }];
+      return [
+        { id: 'what', label: 'STATION', value: [s.tags, s.country].filter(Boolean).join(' · ').toUpperCase(), kind: 'info' },
+        { id: 'play', label: 'PLAY', info: 'TUNES THE RADIO TO ' + s.name.toUpperCase() + ' AND SHOWS THE DIAL.', run: function () { close(); radio.open(); radio.stop(); radio.play(s); } },
+        { id: 'rm', label: 'REMOVE', confirm: 'REMOVE ' + s.name.toUpperCase() + ' FROM THE SAVED STATIONS?',
+          info: 'FORGETS ' + s.name.toUpperCase() + ' ON THIS TERMINAL.', run: function () { radio.toggleSave(s); back(); } },
+        { id: 'back', label: '◀ BACK', info: 'BACK TO RADIO.', run: back }
+      ];
+    } },
+
     display: { title: 'Settings › Display', rows: function () {
       var f = display.flicker(), g = display.glitchOn(), steady = display.steady();
       return [
@@ -152,6 +179,12 @@ var settings = (function () {
     function again() { if (wrap) { wrap.classList.remove('away'); paint(); } }
   }
 
+  function savedStation(id) { return radio.saved().filter(function (s) { return s.id === id; })[0]; }
+  function openStations() {
+    wrap.classList.add('away');
+    stations.open({ crumb: 'Settings › Radio › Find station', backTo: 'settings', onClose: function () { if (wrap) { wrap.classList.remove('away'); paint(); } } });
+  }
+
   function rows() { var t = top(); return PAGES[t.page].rows(t.arg); }
   function selectable(r) { return r.kind !== 'info'; }
   function fix() { // keep the focus on a row that can be picked
@@ -168,7 +201,7 @@ var settings = (function () {
     var t = top(), pg = PAGES[t.page], r = rows(), cur = r[t.sel];
     var q = function (s) { return wrap.querySelector(s); };
     q('.ptitle').textContent = typeof pg.title === 'function' ? pg.title(t.arg) : pg.title;
-    q('.set-list').className = 'set-list' + (pg.compact ? ' compact' : '');
+    q('.set-list').className = 'set-list' + (pg.compact ? ' compact' : '') + (r.length > 9 ? ' tight' : '');
     q('.set-list').innerHTML = r.map(function (x, i) {
       return '<div class="set-row' + (i === t.sel ? ' on' : '') + (x.off ? ' off' : '') + (x.kind === 'info' ? ' info' : '') +
         (x.id === 'back' ? ' back' : '') + '" data-i="' + i + '">' +

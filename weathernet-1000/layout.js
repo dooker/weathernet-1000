@@ -77,6 +77,17 @@ var layout = (function () {
           '<div id="aud-info" class="aud-info"></div><div class="aud-next"><div class="lv-head">UP NEXT</div><div id="aud-next" class="lv-list"></div></div></div>' +
         '<div id="link-steps" class="link-steps"></div><div id="link-qr" class="link-qr"></div>' + // the QR link (#8)
         '<div class="music-foot"><div id="track-meta" class="track-meta"></div><div id="track-time" class="track-time"></div></div>'
+    },
+    FM: { // online radio (#45, radio.js): its own view, apart from Spotify in W-02
+      id: 'FM', pid: 'W-08', name: 'Online radio', source: 'Radio Browser',
+      title: '<span id="fm-title" class="ptitle">RADIO</span>',
+      tag: '<span class="pstate"><span>AUDIO</span><span id="fm-lamp">STANDBY</span></span><span class="ptag">FM</span>',
+      body:
+        '<div id="fm-name" class="track fm-name"></div>' +
+        '<div id="fm-sub" class="fm-sub"><span></span><em id="fm-count"></em></div>' +
+        '<div id="fm-dial" class="fm-dial"><div class="fm-fine"></div><div id="fm-marks"></div><div id="fm-needle" class="fm-needle"></div></div>' +
+        '<div id="fm-acts" class="fm-acts"></div>' +
+        '<div id="fm-lists" class="fm-lists"></div>' // full height (▲): the saved and the most played stations
     }
   };
 
@@ -98,7 +109,7 @@ var layout = (function () {
   live('SEI', 'W-07', 'Seismic monitor', 'USGS', 'SEISMIC MONITOR');
   VIEWS.MET.pid = 'W-01'; VIEWS.TV.pid = 'W-02';
 
-  var ROLLER = ['SEI', 'ORB', 'AUR', 'RAD', 'AIR', 'MET', 'TV'], HOME = ROLLER.indexOf('MET');
+  var ROLLER = ['SEI', 'ORB', 'AUR', 'RAD', 'AIR', 'MET', 'TV', 'FM'], HOME = ROLLER.indexOf('MET');
   var LAYOUT = ['MET', 'TV'];
 
   function build() {
