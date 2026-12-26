@@ -184,7 +184,8 @@ var places = (function () {
             '<div id="pl-res" class="pl-list"></div>' +
           '</div>' +
         '</div>' +
-        '<div class="pl-keys">◀ ▶ ▲ ▼ Move &nbsp;·&nbsp; OK Type or pick &nbsp;·&nbsp; Search finds exact addresses &nbsp;·&nbsp; Back ' +
+        '<div class="pl-keys">' + ((window.touch && touch.on) ? 'Tap a key or a match &nbsp;·&nbsp; Search finds exact addresses &nbsp;·&nbsp; Swipe down '
+          : '◀ ▶ ▲ ▼ Move &nbsp;·&nbsp; OK Type or pick &nbsp;·&nbsp; Search finds exact addresses &nbsp;·&nbsp; Back ') +
           (opts.required ? 'retry automatic position' : opts.backTo ? 'to ' + esc(opts.backTo) : 'close') + '</div>' +
       '</section>';
     $('stage').appendChild(wrap);
@@ -326,6 +327,19 @@ var places = (function () {
         else if (k === 37 || k === 10009) { sel = -1; paint(); }
       }
     }
+
+    // A tap (#14, touch.js) or a mouse click: a key types, a match is picked.
+    wrap.addEventListener('click', function (e) {
+      var k = e.target.closest('.pl-kb .key'), r = e.target.closest('#pl-res .row');
+      if (k) {
+        row = +k.getAttribute('data-r'); col = +k.getAttribute('data-i'); unit = KB[row][col].u; sel = -1;
+        flash(row, col); press(KB[row][col].k);
+        if (wrap.parentNode) paint(); // ◀ Back closed the panel
+      } else if (r) {
+        var i = [].indexOf.call(r.parentNode.children, r);
+        if (shown()[i]) pick(shown()[i]);
+      }
+    });
 
     showSaved();
   }

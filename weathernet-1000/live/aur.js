@@ -1,4 +1,4 @@
-/* W-05 AUR · Aurora and space weather (#13 proof of concept). Data: NOAA SWPC (services.swpc.noaa.gov), no key;
+/* W-05 AUR · Aurora and space weather (#13). Data: NOAA SWPC (services.swpc.noaa.gov), no key;
    the sky's cloud cover from Open-Meteo.
 
    Left: the northern hemisphere seen from above the pole, the place at the bottom looking north, land as dots

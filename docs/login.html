@@ -8,10 +8,10 @@
 <title>Spotify uplink · WeatherNet 1000</title>
 <!-- The phone side of the TV's Spotify login (issue #8). Opened from the QR code on the TV:
      #s=<relay topic>&c=<PKCE challenge>&i=<the home's Spotify app Client ID, built into the TV app>&t=<the TV's theme:
-     classic, red, green or yellow; the page wears its colours and lettering, and keeps it through Spotify's login>. Spotify returns here with ?code=…&state=<topic>; the page posts
+     classic, red, green, yellow, unity or imperium; the page wears its colours and lettering, and keeps it through Spotify's login>. Spotify returns here with ?code=…&state=<topic>; the page posts
      the code to https://ntfy.sh/<topic>, where the TV picks it up. The code is useless without the
      secret that stays on the TV. Nothing is sent anywhere else, and nothing is stored. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Orbitron:wght@500;700&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Share+Tech+Mono&family=Orbitron:wght@500;700&family=VT323&family=Exo+2:wght@400;600&family=Cinzel:wght@500;700&display=swap">
 <style>
   /* The TV's themes (weathernet-1000/style.css): frame colour (--ink and its shades), reading colour (--lit),
      lettering (--head for titles and buttons, --body for text). The TV sends its theme in the link (&t=). */
@@ -22,6 +22,14 @@
     --head: "Share Tech Mono", ui-monospace, monospace; }
   .t-yellow { --ink: #ffe14d; --ink-rgb: 255, 225, 77; --hot: #fffbe0; --mid: #b89b22; --dim: #5a4c12; --lit: #5dff7a; --bg: #070500; --bg-hi: #1c1500;
     --head: VT323, ui-monospace, monospace; --body: VT323, ui-monospace, monospace; --size: 21px; }
+  .t-unity { --ink: #2f6fae; --ink-rgb: 47, 111, 174; --hot: #10253a; --mid: #6f8396; --dim: #c6d3df; --lit: #10253a; --bg: #eaeff3; --bg-hi: #fbfcfd;
+    --head: "Exo 2", sans-serif; --body: "Exo 2", sans-serif; --size: 16px; }
+  .t-unity h1 { text-shadow: none; font-weight: 600; } .t-unity button { box-shadow: none; font-weight: 600; color: #fff; }
+  .t-imperium { --ink: #d4a73c; --ink-rgb: 212, 167, 60; --hot: #ebdfb8; --mid: #a98d62; --dim: #4a3913; --lit: #ebdfb8; --bg: #060403; --bg-hi: #3a0e08;
+    --head: Cinzel, Georgia, serif; --body: Cinzel, Georgia, serif; --size: 16px; }
+  .t-imperium h1 { font-weight: 700; text-shadow: 0 0 14px rgba(142, 14, 12, .9); } .t-imperium .big { font-weight: 700; }
+  .t-imperium button { font-weight: 700; color: #ebdfb8; background: linear-gradient(180deg, #b01d16, #8e0e0c); border: 1px solid #d4a73c;
+    box-shadow: 0 0 16px rgba(142, 14, 12, .8); } .t-imperium button.ghost { background: none; border-color: #4a3913; }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 20%, var(--bg-hi) 0%, var(--bg) 70%);
@@ -51,7 +59,7 @@
 
   <!-- 1. scanned from the TV: the Spotify login -->
   <section id="start" class="hidden">
-    <p class="note">Your Spotify account must be on this app’s User Management roster: ask your vault overseer.</p>
+    <p class="note">Your Spotify account must be on this app’s roster (at most 5 accounts): the app’s owner adds your Spotify email in the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a> › the app › User Management.</p>
     <button id="go">AUTHENTICATE WITH SPOTIFY</button>
     <p class="note">Your Spotify password goes only to Spotify; the terminal never sees it.</p>
   </section>
@@ -95,7 +103,7 @@
   var q = params(location.search), h = params(location.hash);
 
   // The TV's theme: from the link, or (back from Spotify, which drops the #) from this tab's own note.
-  var THEMES = /^(classic|red|green|yellow)$/, theme = THEMES.test(h.t || '') ? h.t : '';
+  var THEMES = /^(classic|red|green|yellow|unity|imperium)$/, theme = THEMES.test(h.t || '') ? h.t : '';
   if (!theme) { try { theme = (JSON.parse(sessionStorage.getItem('wn_link') || '{}').t) || ''; } catch (e) { /* none */ } }
   if (THEMES.test(theme)) document.documentElement.className = 't-' + theme;
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0b0101';

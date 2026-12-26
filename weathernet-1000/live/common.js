@@ -1,4 +1,4 @@
-/* Live views (#13, proof of concept): panels that show live data from free APIs, no key, no account.
+/* Live views (#13): panels that show live data from free APIs, no key, no account.
 
    Each view (live/rad.js, air.js, aur.js, orb.js, sei.js) registers itself here with:
      load(place)  fetches its data; a Promise. Runs when the view is shown, or is next to the screen on the roller
@@ -26,7 +26,7 @@ var live = (function () {
     function v(n) { return css.getPropertyValue('--' + n).trim(); }
     return { bg: v('bg'), ink: v('ink'), mid: v('mid'), dim: v('dim'), hot: v('hot'), lit: v('lit'), lit2: v('lit2'),
       label: v('label'), soft: v('soft'), inkRgb: v('ink-rgb'), litRgb: v('lit-rgb'), hotRgb: v('hot-rgb'),
-      font: v('font') };
+      font: v('font'), blur: v('canvas-glow') === '0' ? 0 : 1 }; // blur: 0 in steady themes, no glow
   }
 
   // A canvas in the view's main area (made once), w x h stage pixels.

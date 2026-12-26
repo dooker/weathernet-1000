@@ -1,4 +1,4 @@
-/* W-03 RAD · Rain radar (#13 proof of concept). Data: RainViewer's free radar tiles (api.rainviewer.com), no key.
+/* W-03 RAD · Rain radar (#13). Data: RainViewer's free radar tiles (api.rainviewer.com), no key.
 
    The last hour of radar (7 frames, 10 minutes apart) around the place, as a dot-matrix radar screen about
    900 km across, looping; the coastline dotted under it, range rings every 100 km and a sweep turning over it.

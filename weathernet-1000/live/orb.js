@@ -1,4 +1,4 @@
-/* W-06 ORB · Orbital tracking, the ISS (#13 proof of concept). Data: wheretheiss.at (where it is now, every 10 s
+/* W-06 ORB · Orbital tracking, the ISS (#13). Data: wheretheiss.at (where it is now, every 10 s
    while on screen) and CelesTrak (its orbit, kept for 6 hours: CelesTrak asks for no more than that), no key.
 
    Left: the world as dots, day and night, the ISS with the last 45 and the next 90 minutes of its ground track,
@@ -163,7 +163,7 @@
     }
     var fix = v.now && (!v.el || now - v.now.timestamp * 1000 < 30000) ? [v.now.latitude, v.now.longitude] : sub(v.el, now);
     var at = v.map(fix[0], fix[1]);
-    ctx.fillStyle = c.hot; ctx.shadowColor = c.hot; ctx.shadowBlur = 12;
+    ctx.fillStyle = c.hot; ctx.shadowColor = c.hot; ctx.shadowBlur = 12 * c.blur;
     ctx.fillRect(at[0] - 5, at[1] - 5, 10, 10);
     ctx.shadowBlur = 0; ctx.strokeStyle = c.hot; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(at[0], at[1], 12, 0, TWO_PI); ctx.stroke();

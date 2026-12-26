@@ -105,12 +105,19 @@ var settings = (function () {
     } },
 
     display: { title: 'Settings › Display', rows: function () {
-      var f = display.flicker();
+      var f = display.flicker(), g = display.glitchOn(), steady = display.steady();
       return [
         { id: 'theme', label: 'THEME', value: display.theme().name, go: true, run: function () { go('theme'); },
-          info: 'FOUR LOOKS FOR THE WHOLE TERMINAL, THE LOADER INCLUDED. KEPT ON THIS TERMINAL.' },
+          info: 'SIX LOOKS FOR THE WHOLE TERMINAL, THE LOADER INCLUDED. KEPT ON THIS TERMINAL.' },
+        steady ? { id: 'flick', label: 'SCREEN FLICKER', value: 'NONE IN ' + display.theme().name, off: true,
+          info: 'THIS THEME KEEPS A STEADY PICTURE: NO FLICKER. THE SETTING COMES BACK WITH ANY OTHER THEME.' } :
         { id: 'flick', label: 'SCREEN FLICKER', value: f ? 'ON' : 'OFF', run: function () { display.setFlicker(!f); },
-          info: f ? 'LIKE AN OLD TUBE: A BAND ROLLS DOWN, THE PICTURE STUTTERS NOW AND THEN, AND NOW AND THEN IT GLITCHES. OK TURNS IT ALL OFF.' : 'A STEADY PICTURE. OK BRINGS THE FLICKER AND THE GLITCHES BACK.' },
+          info: f ? 'LIKE AN OLD TUBE: A BAND ROLLS DOWN AND THE PICTURE STUTTERS NOW AND THEN. OK TURNS IT OFF.' : 'A STEADY PICTURE. OK BRINGS THE FLICKER BACK.' },
+        steady ? { id: 'glitch', label: 'SCREEN GLITCH', value: 'NONE IN ' + display.theme().name, off: true,
+          info: 'THIS THEME KEEPS A STEADY PICTURE: NO GLITCHES.' } :
+        { id: 'glitch', label: 'SCREEN GLITCH', value: g ? 'ON' : 'OFF', run: function () { display.setGlitch(!g); },
+          info: (g ? 'EVERY FEW MINUTES THE SCREEN BREAKS UP FOR A MOMENT. ANY KEY ENDS IT AT ONCE. OK TURNS IT OFF'
+            : 'NO GLITCHES. OK TURNS THEM ON') + ' IN ' + display.theme().name + '; EACH THEME KEEPS ITS OWN.' },
         { id: 'back', label: '◀ BACK', info: 'BACK TO SETTINGS.', run: back }
       ];
     } },
@@ -171,7 +178,8 @@ var settings = (function () {
     q('.set-info').innerHTML = confirm && cur && confirm === cur.id ?
       '<b class="warn">' + esc(cur.confirm) + '</b><span>OK: CONFIRM · BACK: CANCEL</span>' :
       '<span>' + esc(cur ? cur.info || '' : '') + '</span>';
-    q('.pl-keys').innerHTML = '▲ ▼ Move &nbsp;·&nbsp; OK Open &nbsp;·&nbsp; Back ' + (stack.length > 1 ? 'one page' : 'to the console');
+    q('.pl-keys').innerHTML = ((window.touch && touch.on) ? 'Tap a row &nbsp;·&nbsp; Swipe down ' : '▲ ▼ Move &nbsp;·&nbsp; OK Open &nbsp;·&nbsp; Back ') +
+      (stack.length > 1 ? 'one page' : 'to the console');
   }
 
   function run() {

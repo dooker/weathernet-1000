@@ -1,4 +1,4 @@
-/* W-04 AIR · Air quality and pollen (#13 proof of concept). Data: Open-Meteo's air quality API (CAMS), no key.
+/* W-04 AIR · Air quality and pollen (#13). Data: Open-Meteo's air quality API (CAMS), no key.
 
    Left: the European Air Quality Index now, its band in words, and the next 24 hours as dot columns.
    Right: the pollutants behind it, each as a dot bar against the EAQI bands, and pollen in season
@@ -39,7 +39,7 @@
     // the index, big, and its band
     ctx.font = '22px ' + c.font; ctx.fillStyle = c.label; ctx.fillText('EUROPEAN AQI', 0, 30);
     ctx.font = '96px ' + c.font; ctx.fillStyle = lvl >= 3 ? c.ink : c.lit;
-    ctx.shadowColor = lvl >= 3 ? c.ink : c.lit; ctx.shadowBlur = 14;
+    ctx.shadowColor = lvl >= 3 ? c.ink : c.lit; ctx.shadowBlur = 14 * c.blur;
     ctx.fillText(String(aqi), 0, 130);
     var nw = ctx.measureText(String(aqi)).width;
     ctx.shadowBlur = 0;

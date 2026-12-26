@@ -9,6 +9,9 @@ tv-env.local.sh
 # Built and local files
 # written by deploy.sh for the package, removed after
 weathernet-1000/spotify-client.js
+# IMPERIUM's title font: Space Marine Nominal (Joiro Hatgaya, 2001, freeware whose readme
+# terms are unknown), so it is not shared in this public repo. dev/space-marine-font.py makes it.
+weathernet-1000/fonts/space-marine.woff2
 # TV packages
 **/.buildResult/
 # dev/window.sh's Chrome profile (stores app data and logins)

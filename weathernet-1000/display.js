@@ -1,7 +1,7 @@
 /* Display (#25, #10): the theme and the screen flicker, picked in Settings › Display and kept on the TV.
 
    Loaded in <head>, before anything paints: the saved theme is a class on <html> (theme-classic, theme-red,
-   theme-green, theme-yellow) from the first frame of the loader, so a green start never flashes red.
+   theme-green, theme-yellow, theme-unity, theme-imperium) from the first frame of the loader, so a green start never flashes red.
    style.css and boot.css hold each theme's colours, lettering and frames; voice() holds its words for the
    loader and a few console lines. Nothing stored, or a theme this version doesn't know: classic.
 
@@ -10,21 +10,31 @@
    (opacity and transform only, cheap on the TV); the stutter never runs while the loader does. Off stops
    both and the scanlines' own small flicker. On unless turned off.
 
-   Glitch (with the flicker, from the ESC site's logo): every 25 to 70 s the whole screen breaks up for about
-   0.7 s: horizontal slices shift sideways, the picture splits into the theme's two tones and blurs, in
-   7 to 12 stuttering frames, then snaps back. Sometimes it hits twice in a row. An SVG filter on #stage,
-   driven frame by frame from here; never while the loader runs, switched off with the flicker. */
+   Glitch (from the ESC site's logo), its own switch: every 2 to 5 minutes the whole screen breaks up for a
+   moment: horizontal slices shift sideways, the picture splits into the theme's two tones and blurs, in
+   3 or 4 quick frames, then snaps back. Now and then it hits twice. An SVG filter on #stage, driven frame
+   by frame from here; never while the loader runs. A key press cuts a burst short at once, and none starts
+   within 2 s of the last press (#39): on the TV a filtered frame takes 160 to 300 ms.
+   Each theme has its own default (glitch: true in THEMES: SENTINEL, BBS, IMPERIUM); a change in Settings is
+   kept per theme (wn_glitch_<id>).
+
+   Steady themes (UNITY): a clean picture whatever the flicker setting says. No flicker, no glitch,
+   no scanlines, no glow (style.css); steady() tells Settings to say so. */
 'use strict';
 var display = (function () {
   var THEMES = [
     { id: 'classic', name: 'CLASSIC', tag: 'CREAM ON RED',
       info: 'THE ORIGINAL CONSOLE: RED FRAMES AND LINES, CREAM AND SILVER READINGS.' },
-    { id: 'red', name: 'SENTINEL', tag: 'RED AND YELLOW',
+    { id: 'red', name: 'SENTINEL', tag: 'RED AND YELLOW', glitch: true,
       info: 'A COLD MACHINE NETWORK WATCHING THE SKY. RED AND YELLOW, HARD GLOW, TARGETING FRAMES.' },
     { id: 'green', name: 'BUNKER', tag: 'GREEN AND RED',
       info: 'A CHEERFUL 50S-FUTURE TERMINAL IN A SHELTER. GREEN PHOSPHOR WITH RED READINGS, ROUNDED SCREENS, GOOD NEWS ONLY.' },
-    { id: 'yellow', name: 'BBS', tag: 'YELLOW AND GREEN',
-      info: 'A 90S OFFICE TERMINAL DIALLED IN AT 2400 BAUD. YELLOW BOXES, GREEN READINGS, BLOCK LETTERS.' }
+    { id: 'yellow', name: 'BBS', tag: 'YELLOW AND GREEN', glitch: true,
+      info: 'A 90S OFFICE TERMINAL DIALLED IN AT 2400 BAUD. YELLOW BOXES, GREEN READINGS, BLOCK LETTERS.' },
+    { id: 'unity', name: 'UNITY', tag: 'WHITE AND BLUE, STEADY', steady: true,
+      info: 'THE MINISTRY OF CLEAR SKIES SERVES YOU. A SPOTLESS WHITE SCREEN, CLINICAL BLUE LINES, CALM NAVY READINGS. NO FLICKER, NO GLITCHES, NO IMPURITIES.' },
+    { id: 'imperium', name: 'IMPERIUM', tag: 'GOLD, BONE AND CRIMSON', glitch: true,
+      info: 'A SANCTIFIED COGITATOR OF THE ADEPTUS METEOROLOGICA. GILDED FRAMES, BONE READINGS, CRIMSON SEALS, INSCRIBED CAPITALS. THE MACHINE SPIRIT IS WATCHING. THE EMPEROR PROTECTS.' }
   ];
   var KEY = 'wn_theme', FKEY = 'wn_flicker';
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -47,12 +57,23 @@ var display = (function () {
     if (window.redraw) redraw(); // app.js: the console's own words follow the theme
   }
   function setFlicker(on) { flick = !!on; put(FKEY, flick ? '1' : '0'); apply(); }
+  // The glitch: the theme's default unless changed for this theme in Settings. Never in a steady theme.
+  function glitchOn() {
+    if (theme.steady) return false;
+    var v = get('wn_glitch_' + theme.id);
+    if (v === null && get(FKEY) === '0') return false; // flicker off used to stop the glitch too: that choice stays
+    return v === null ? !!theme.glitch : v === '1';
+  }
+  function setGlitch(on) {
+    put('wn_glitch_' + theme.id, on ? '1' : '0');
+    if (!on) glitchCut();
+  }
 
   /* ---------- flicker ---------- */
   var over = null;
   function next() { setTimeout(blink, 8000 + Math.random() * 17000); }
   function blink() {
-    if (flick && over && !(window.boot && !boot.done())) {
+    if (flick && !theme.steady && over && !(window.boot && !boot.done())) {
       over.classList.remove('go'); void over.offsetWidth; over.classList.add('go');
     }
     next();
@@ -95,10 +116,20 @@ var display = (function () {
     document.body.appendChild(svg);
     gx = {};
     ['noise', 'disp', 'c1', 'c2', 'o1', 'o2', 'blur', 'nudge'].forEach(function (k) { gx[k] = document.getElementById('gl-' + k); });
-    glitchLater(rand(25000, 70000));
+    glitchLater(gap());
   }
-  var bursting = false;
+  // #39: a key press ends a burst at once. Added here, in <head>, so it is the first capture listener on window:
+  // channels.js, buttons.js, settings.js and places.js stop the keys they take.
+  window.addEventListener('keydown', function () { lastKey = Date.now(); glitchCut(); }, true);
+  var bursting = false, cutByHand = false, frameTimer = null, lastKey = 0;
+  function gap() { return rand(120000, 300000); } // 2 to 5 minutes between bursts
   function glitchLater(ms) { setTimeout(function () { glitchBurst(false); }, ms); }
+  function glitchCut() {
+    if (!bursting) return;
+    clearTimeout(frameTimer); frameTimer = null;
+    glitchClear(); bursting = false;
+    if (!cutByHand) glitchLater(gap()); // the usual wait, not the quick second hit
+  }
   // k is this frame's strength, 0 to 1. The split colours are the theme's two tones.
   function glitchFrame(k) {
     var split = rand(3, 12) * k;
@@ -114,27 +145,28 @@ var display = (function () {
   }
   function glitchClear() { stage.classList.remove('glitching'); }
   function glitchBurst(byHand) { // byHand: display.glitch(), one burst outside the timer
-    if (bursting) return byHand || glitchLater(rand(25000, 70000));
-    var quiet = !flick || !stage || document.hidden || (window.boot && !boot.done()) ||
+    if (bursting) return byHand || glitchLater(gap());
+    var typing = Date.now() - lastKey < 2000; // keys being pressed: wait until they stop
+    var quiet = !glitchOn() || !stage || typing || document.hidden || (window.boot && !boot.done()) ||
       document.body.classList.contains('crt-off') ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (quiet) return byHand || glitchLater(rand(25000, 70000));
+    if (quiet) return byHand || glitchLater(typing ? 3000 : gap());
     var css = getComputedStyle(document.documentElement);
     gx.c1.setAttribute('flood-color', css.getPropertyValue('--ink').trim() || '#ff3322');
     gx.c2.setAttribute('flood-color', css.getPropertyValue('--lit').trim() || '#ffe2a3');
-    var frames = Math.floor(rand(7, 13)), i = 0;
-    bursting = true;
+    var frames = Math.floor(rand(3, 5)), i = 0;
+    bursting = true; cutByHand = byHand;
     (function step() {
       if (i === frames) {
-        glitchClear(); bursting = false;
+        glitchClear(); bursting = false; frameTimer = null;
         if (byHand) return;
         // now and then it stutters and hits a second time straight away
-        return glitchLater(Math.random() < 0.25 ? rand(250, 700) : rand(25000, 70000));
+        return glitchLater(Math.random() < 0.1 ? rand(200, 450) : gap());
       }
-      var fade = 1 - (i / frames) * 0.6, k = Math.random() < 0.2 ? 0 : rand(0.4, 1) * fade;
+      var k = rand(0.5, 1) * (1 - (i / frames) * 0.5);
       i++;
-      if (k) glitchFrame(k); else glitchClear();
-      setTimeout(step, rand(45, 95));
+      glitchFrame(k);
+      frameTimer = setTimeout(step, rand(30, 60));
     })();
   }
 
@@ -191,6 +223,46 @@ var display = (function () {
       foot: ['Sysop: available', 'Sysop: away'],
       locating: 'DIALLING',
       uplink: 'UPLINK SPOTIFY', steps: ['SCAN THE GLYPH WITH YOUR HANDHELD', 'LOG ON TO SPOTIFY', 'AUDIO STREAMS IN AT 2400 BAUD']
+    },
+    unity: {
+      subtitle: 'Ministry of Clear Skies · Public Weather Service',
+      online: ['SKY', 'APPROVED'],
+      handover: 'Please proceed to your assigned WeatherNet 1000 console',
+      msgOk: 'Today\'s weather has been approved by the Chairman. Enjoy it responsibly.',
+      msgFail: 'Today\'s forecast is temporarily classified. Retry from the console, citizen.',
+      log: [
+        [0, 'MINISTRY OF CLEAR SKIES · TERMINAL 1000', 'faint'], [.01, 'Sterilising the air filters', 'ok'], [.03, 'Disinfecting the rain gauge'],
+        [.06, 'Clouds screened for impurities', 'ok'], [.09, 'Citizen wellness: 100 %', 'ok'], [.13, 'Liaison with Open-Meteo', 'ok'],
+        [.18, 'Correcting dissident winds'], [.22, 'Winds aligned with policy', 'ok'], [.27, 'Unifying the isobars'],
+        [.33, 'Saluting the weather satellites'], [.44, 'Unscheduled weather is not permitted', 'faint'],
+        [.5, 'Sunshine allocated fairly', 'ok'], [.55, 'Unauthorised low pressure detected', 'warn'], [.62, 'Re-educating the low pressure'],
+        [.68, 'Storm reclassified as enthusiasm', 'warn'], [.74, 'The Chairman approves the forecast', 'ok'], [.8, 'Prosperity forecast: rising', 'ok'],
+        [.87, 'Every raindrop accounted for', 'ok'], [.95, 'Forecast ready for grateful citizens', 'warn'], [.99, 'SKY APPROVED', 'warn']],
+      subs: ['Air purification', 'Wind compliance', 'Cloud screening', 'Loyal satellites', 'Sunshine ration', 'Gratitude index'],
+      phases: ['Morning anthem', 'Wellness check', 'Purifying the sky', 'Approved'],
+      foot: ['Unity · Purity · Prosperity', 'Dissent reported: none'],
+      locating: 'ASSIGNING YOUR SECTOR',
+      uplink: 'APPROVED MUSIC', steps: ['SCAN THE GLYPH WITH YOUR HANDHELD', 'SIGN IN TO SPOTIFY, CITIZEN', 'APPROVED MUSIC PLAYS RIGHT HERE']
+    },
+    imperium: {
+      subtitle: '+++ Cogitator of the Adeptus Meteorologica · Sanctioned M42 +++',
+      online: ['The Emperor', 'Protects'],
+      handover: 'Bow before the WeatherNet 1000 cogitator. Speak the litany. Touch nothing unblessed.',
+      msgOk: 'The skies are revealed by His will. Praise the Omnissiah, and carry an umbrella.',
+      msgFail: 'The machine spirit is displeased. Apply the sacred unguents and petition again from the cogitator.',
+      log: [
+        [0, '+++ COGITATOR 1000 · ADEPTUS METEOROLOGICA +++', 'faint'], [.01, 'Machine spirit awakened', 'ok'], [.03, 'Intoning the litany of ignition'],
+        [.06, 'Incense burners lit', 'ok'], [.09, 'Servitors roused: 12 of 12', 'ok'], [.13, 'Astropathic choir reaches Open-Meteo', 'ok'],
+        [.18, 'Purging heretical isobars'], [.22, 'Barometer declared pure', 'ok'], [.27, 'Servo-skulls launched to the upper sky'],
+        [.33, 'Petitioning the orbital auspex'], [.44, 'Thought for the day: an open sky invites heresy', 'faint'],
+        [.5, 'Wind vanes anointed', 'ok'], [.55, 'Warp storm on the long-range auspex', 'warn'], [.62, 'Reciting the rite of recalibration'],
+        [.68, 'Low pressure declared Excommunicate Traitoris', 'warn'], [.74, 'The Inquisition approves the forecast', 'ok'], [.8, 'Rain gauges blessed and sealed', 'ok'],
+        [.87, 'Purity seals fixed to every cloud', 'ok'], [.95, 'Forecast sanctified for the faithful', 'warn'], [.99, 'THE EMPEROR PROTECTS', 'warn']],
+      subs: ['Machine spirit', 'Auspex array', 'Astropathic choir', 'Servo-skull swarm', 'Orbital vox-relay', 'Faith index'],
+      phases: ['Litany of ignition', 'Rites of the auspex', 'Warp storm inbound', 'Sanctified'],
+      foot: ['Heresy detected: none', 'Heresy detected: purged'],
+      locating: 'CONSULTING THE ASTRONOMICAN',
+      uplink: 'VOX-LINK TO SPOTIFY', steps: ['PRESENT YOUR DATA-SLATE TO THE SIGIL', 'SWEAR FEALTY TO SPOTIFY', 'HOLY HYMNS RESOUND FROM THIS COGITATOR']
     }
   };
   function voice() { return VOICE[theme.id] || {}; }
@@ -200,7 +272,10 @@ var display = (function () {
     theme: function () { return theme; },
     setTheme: setTheme,
     flicker: function () { return flick; },
+    steady: function () { return !!theme.steady; }, // the theme keeps a clean picture whatever the flicker says
     setFlicker: setFlicker,
+    glitchOn: glitchOn,
+    setGlitch: setGlitch,
     glitch: function () { if (gx) glitchBurst(true); }, // for trying it out (DevTools)
     voice: voice
   };

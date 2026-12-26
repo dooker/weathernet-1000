@@ -30,8 +30,10 @@ var buttons = (function () {
     if (focus >= shown.length) focus = shown.length - 1;
     [].forEach.call(list.children, function (el, i) { el.classList.toggle('on', i === focus); });
     row.classList.toggle('active', focus >= 0);
-    hint.textContent = (focus >= 0 ? '◀ ▶ PICK · OK PRESS · ▲ BACK' : '▼ CONTROLS') +
-      (window.channels ? '   ' + channels.hint() : ''); // channels.js (#13)
+    // In the row only its own keys (the channel hint comes back on leaving); on touch only the swipes (#14).
+    // Kept short: the wide letterings (CLASSIC, SENTINEL) leave the hint little room beside four bigger buttons (#40).
+    hint.textContent = focus >= 0 && !(window.touch && touch.on) ? '◀ ▶ PICK · OK PRESS · ▲ BACK' :
+      ((window.touch && touch.on) ? '' : '▼ CONTROLS   ') + (window.channels ? channels.hint() : ''); // channels.js (#13)
   }
 
   function enter() { focus = 0; poke(); paint(); }

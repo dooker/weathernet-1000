@@ -43,6 +43,7 @@ var boot = (function () {
   // the globe's colours: the theme's two tones, ink and accent (style.css :root.theme-*)
   var css = getComputedStyle(document.documentElement);
   var INK = (css.getPropertyValue('--ink-rgb') || '255, 51, 34').trim(), HOT = (css.getPropertyValue('--accent-rgb') || '255, 226, 220').trim(); // the second tone
+  var BLUR = css.getPropertyValue('--canvas-glow').trim() === '0' ? 0 : 1; // steady themes draw without glow
   function ink(a) { return 'rgba(' + INK + ',' + a + ')'; }
   function hot(a) { return 'rgba(' + HOT + ',' + a + ')'; }
 
@@ -151,7 +152,7 @@ var boot = (function () {
     var r2 = R * 1.22;
     cx.lineWidth = 3; cx.beginPath(); cx.arc(ox, oy, r2, 0, 7); cx.strokeStyle = ink(.12); cx.stroke();
     cx.beginPath(); cx.arc(ox, oy, r2, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2);
-    cx.strokeStyle = ink(1); cx.shadowColor = ink(1); cx.shadowBlur = 12; cx.stroke(); cx.shadowBlur = 0;
+    cx.strokeStyle = ink(1); cx.shadowColor = ink(1); cx.shadowBlur = 12 * BLUR; cx.stroke(); cx.shadowBlur = 0;
     var spin = reduce ? 0 : now / 1000 * .6;
     cx.lineWidth = 1.2; cx.strokeStyle = ink(.4);
     for (j = 0; j < 60; j++) {

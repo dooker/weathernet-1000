@@ -22,7 +22,7 @@ a boot sequence, and a CRT switch-off when you leave.
   while you type; Search also finds exact addresses ([OpenStreetMap](https://www.openstreetmap.org/copyright)).
 - **Buttons and Settings:** ▼ moves into the button row at the bottom (REFRESH, PLAY ON TERMINAL, SETTINGS, EXIT),
   ◀ ▶ pick, OK presses. Settings holds the position, saved places, the Spotify login, the theme (CLASSIC,
-  SENTINEL, BUNKER, BBS) and the screen flicker.
+  SENTINEL, BUNKER, BBS, UNITY, IMPERIUM), the screen flicker and the screen glitch.
 - **Music:** what Spotify is playing on your account. The TV also shows up in Spotify as a speaker,
   "WeatherNet 1000", and takes the sound when the app starts (Spotify Premium needed for sound).
 - **Start-up:** a boot sequence where weather satellites answer one by one and the real forecast models
@@ -83,6 +83,10 @@ Every change can be seen on the computer first, without the TV.
   `sound` (the local copy takes the Spotify sound like the TV does).
 - `./debug.sh weathernet-1000` starts the app on the TV with DevTools on localhost:9222;
   `python3 -I cdp_eval.py "<js>"` runs JavaScript in it.
+- Changes on the TV without a build: `./deploy.sh --dev-shell weathernet-1000` once, then run
+  `python3 -I dev/server.py --lan`. The TV opens the app from the computer, and every save reloads it there too, as in the local window.
+  `./deploy.sh weathernet-1000` puts the normal app back.
+- Touch: in a browser on a tablet or phone, swipes and taps do what the remote does (sideways only).
 
 ### With Claude Code
 
