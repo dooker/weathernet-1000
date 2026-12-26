@@ -17,6 +17,10 @@ fi
 sleep 1
 out=$(timeout 30 "$SDB" -s "$TARGET" shell 0 debug "$APP_ID" 2>&1 || true)
 port=$(echo "$out" | sed -nE 's/.*port: ([0-9]+).*/\1/p' | tail -1)
+if [[ -z "$port" ]]; then # TVs from 2017 want a time limit as well
+  out=$(timeout 30 "$SDB" -s "$TARGET" shell 0 debug "$APP_ID" 300 2>&1 || true)
+  port=$(echo "$out" | sed -nE 's/.*port: ([0-9]+).*/\1/p' | tail -1)
+fi
 if [[ -z "$port" ]]; then
   echo "Could not start debug mode:"; echo "$out"; exit 1
 fi

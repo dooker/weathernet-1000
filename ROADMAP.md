@@ -13,7 +13,7 @@ the app asks the viewer for it on the TV and remembers the answer in the TV's ap
 | Location | The loader estimates it from the internet address and marks it [APPROX]; if that fails, the position popup asks (built) | Yes: the weather needs it |
 | Spotify login | The music panel shows "UPLINK SPOTIFY" with a glyph (a QR code) ([#8](https://github.com/dooker/weathernet-1000/issues/8), in 1.3.0) | No: weather works without it. SKIP AUDIO in the button row or Settings › Audio hides the prompt and brings it back (#11) |
 | Spotify login expired or revoked | The same glyph, titled "UPLINK LOST" | No |
-| Music without a Spotify login | Online radio, no login ([#45](https://github.com/dooker/weathernet-1000/issues/45)) | No |
+| Music without a Spotify login | Online radio in its own view, W-08 FM, no login ([#45](https://github.com/dooker/weathernet-1000/issues/45), next version) | No |
 | Settings (flicker, glitch, saved places, profiles, theme) | Sensible defaults: flicker on, theme CLASSIC, the glitch on only in SENTINEL, BBS and IMPERIUM | No |
 
 Every prompt needs a working state for: waiting for the viewer, in progress, failed (with retry), skipped,
@@ -41,7 +41,7 @@ it comes before #9, which now serves only the household's accounts.
 
 - [x] [#8](https://github.com/dooker/weathernet-1000/issues/8) Spotify login on the TV with a QR code (released in 1.3.0)
 - [x] [#38](https://github.com/dooker/weathernet-1000/issues/38) A new Spotify account can be added: say clearly when it isn't on the roster (built: ACCESS DENIED, the login stays, OK retries; next version; check on the TV)
-- [ ] [#45](https://github.com/dooker/weathernet-1000/issues/45) Online radio in W-02: music for anyone, no login and no limit on listeners
+- [x] [#45](https://github.com/dooker/weathernet-1000/issues/45) Online radio: music for anyone, no login and no limit on listeners (built as its own view, W-08 FM, apart from Spotify, decided 2026-12-26; next version; check HLS stations and the sound handover on the TV)
 - [ ] [#9](https://github.com/dooker/weathernet-1000/issues/9) Spotify profiles: several logins on one TV (household only, up to 5 on the roster; after #45)
 
 ### 3. Settings screen

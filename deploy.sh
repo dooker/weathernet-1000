@@ -5,13 +5,15 @@
 #          this computer's dev server (python3 -I dev/server.py --lan), so a save reloads the app on the TV,
 #          no build. Same app id; ./deploy.sh <app-folder> puts the normal app back.
 #          DEV_URL=http://host:port/ overrides the address (default: this computer's address, port 8770).
+#        ./deploy.sh --old-tv <app-folder>      a copy for a TV from 2017 (Tizen 3.0), made by dev/oldtv.py.
+#          Start the relay with that TV's address; OLD_TV_PROFILE in tv-env.local.sh names its certificate profile.
 # Needs: sdbrelay.py running (sdb reaches the TV through 127.0.0.1:36101)
 #        and your Samsung certificate profile (PROFILE in tv-env.local.sh).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-SHELL_BUILD=""
-if [ "${1:-}" = "--dev-shell" ]; then SHELL_BUILD=1; shift; fi
-APP_DIR="$(cd "${1:?usage: ./deploy.sh [--dev-shell] <app-folder>}" && pwd)"
+SHELL_BUILD=""; OLD_TV=""
+if [ "${1:-}" = "--dev-shell" ]; then SHELL_BUILD=1; shift; elif [ "${1:-}" = "--old-tv" ]; then OLD_TV=1; shift; fi
+APP_DIR="$(cd "${1:?usage: ./deploy.sh [--dev-shell | --old-tv] <app-folder>}" && pwd)"
 source "$ROOT/tv-env.sh"
 
 if [ -n "$SHELL_BUILD" ]; then
@@ -52,6 +54,27 @@ if [ -f "$APP_DIR/index.html" ] && grep -q 'id="bt-ver"' "$APP_DIR/index.html" &
   echo "Version mismatch: config.xml says $VER, index.html's bt-ver doesn't. Update both." >&2; exit 1
 fi
 APP_ID=$(sed -nE 's/.*tizen:application id="([^"]+)".*/\1/p' "$APP_DIR/config.xml")
+if [ -n "$OLD_TV" ]; then
+  OLD_DIR="$(mktemp -d)"
+  trap 'cd "$ROOT"; rm -rf "$OLD_DIR"; rm -f "$APP_DIR/spotify-client.js"' EXIT
+  python3 -I "$ROOT/dev/oldtv.py" "$OLD_DIR"
+  cd "$OLD_DIR"
+  "$TIZEN" build-web -- . >/dev/null
+  "$TIZEN" package -t wgt -s "${OLD_TV_PROFILE:-$PROFILE}" -- .buildResult >/dev/null
+  mv .buildResult/*.wgt .buildResult/app.wgt
+  put() { "$TIZEN" install -n app.wgt -s "$TARGET" -- .buildResult 2>&1 | grep -E "successfully installed|install failed" || true; }
+  said=$(put)
+  if [[ "$said" != *"successfully installed"* ]]; then
+    # These TVs first want the certificate's list of devices, once for each new certificate.
+    # The tool sends the profile that is active in Certificate Manager.
+    "$TIZEN" install-permit -s "$TARGET" | tail -1
+    said=$(put)
+  fi
+  echo "${said:-The TV gave no answer to the install.}"
+  [[ "$said" == *"successfully installed"* ]] || exit 1
+  "$TIZEN" run -p "$APP_ID" -s "$TARGET" | tail -1
+  exit 0
+fi
 cd "$APP_DIR"
 rm -rf .buildResult
 "$TIZEN" build-web -- . >/dev/null

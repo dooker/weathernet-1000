@@ -15,6 +15,8 @@ var buttons = (function () {
     var b = [{ id: 'ref', label: 'REFRESH', run: function () { log('MANUAL REFRESH'); load(); } }];
     if (linked) b.push(here ? { id: 'play', label: 'PAUSE', run: playHere } : { id: 'play', label: 'PLAY ON TERMINAL', run: playHere });
     else if (link.state !== 'no-client') b.push(linkSkipped() ? { id: 'aud', label: 'WAKE AUDIO', run: toggleLinkSkip } : { id: 'aud', label: 'SKIP AUDIO', run: toggleLinkSkip });
+    if (linked) b.push({ id: 'ost', label: 'OST', run: function () { settings.open('albums'); } }); // the soundtracks (app.js); short: six buttons in one row
+    b.push({ id: 'radio', label: 'RADIO', run: function () { radio.open(); } }); // radio.js (#45)
     b.push({ id: 'set', label: 'SETTINGS', run: function () { settings.open(); } }); // settings.js
     b.push({ id: 'exit', label: 'EXIT', run: switchOff });
     return b;
@@ -32,8 +34,15 @@ var buttons = (function () {
     row.classList.toggle('active', focus >= 0);
     // In the row only its own keys (the channel hint comes back on leaving); on touch only the swipes (#14).
     // Kept short: the wide letterings (CLASSIC, SENTINEL) leave the hint little room beside four bigger buttons (#40).
-    hint.textContent = focus >= 0 && !(window.touch && touch.on) ? '◀ ▶ PICK · OK PRESS · ▲ BACK' :
-      ((window.touch && touch.on) ? '' : '▼ CONTROLS   ') + (window.channels ? channels.hint() : ''); // channels.js (#13)
+    hint.textContent = radio.hint() || (focus >= 0 && !(window.touch && touch.on) ? '◀ ▶ PICK · OK PRESS · ▲ BACK' :
+      ((window.touch && touch.on) ? '' : '▼ CONTROLS   ') + (window.channels ? channels.hint() : '')); // channels.js (#13)
+    fitHint();
+  }
+
+  // Up to six buttons, and wide letterings (CLASSIC, SENTINEL), leave less room (#45): the words go one by one, the keys stay.
+  var SHORTER = [['▼ CONTROLS   ', '▼ '], [' PICK', ''], [' MORE', ''], [' PRESS', ''], [' TUNE', ''], [/(CH ▲▼) .* · (▲ \S+)$/, '$1 · $2'], [' · ▲', ' ▲']];
+  function fitHint() {
+    for (var i = 0; i < SHORTER.length && hint.scrollWidth > hint.clientWidth; i++) hint.textContent = hint.textContent.replace(SHORTER[i][0], SHORTER[i][1]);
   }
 
   function enter() { focus = 0; poke(); paint(); }
@@ -49,7 +58,7 @@ var buttons = (function () {
     setTimeout(function () {
       el.classList.remove('hit');
       busy = false;
-      if (b.id === 'exit' || b.id === 'set') leave(); else poke();
+      if (b.id === 'exit' || b.id === 'set' || b.id === 'radio' || b.id === 'ost') leave(); else poke();
       b.run();
       paint();
     }, 150);
@@ -84,5 +93,5 @@ var buttons = (function () {
 
   paint();
   setInterval(paint, 1000); // the buttons follow the state (music, login)
-  return { paint: paint, enter: enter, leave: leave };
+  return { paint: paint, enter: enter, leave: leave, active: function () { return focus >= 0; } };
 })();

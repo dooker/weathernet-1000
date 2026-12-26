@@ -151,6 +151,14 @@ var places = (function () {
     });
   });
   var MAXLEN = 40;
+  function keyboardHTML() { // also the radio's station panel (stations.js)
+    return KB.map(function (r, ri) {
+      return r.map(function (key, ki) {
+        return '<b class="key' + (key.w > 1 ? ' wide' : '') + (key.k === 'go' ? ' go' : '') + '" data-r="' + ri + '" data-i="' + ki +
+          '" style="grid-column: span ' + key.w + '">' + esc(key.t) + '</b>';
+      }).join('');
+    }).join('');
+  }
 
   // opts: alert (text for an error line), current (place in use), required (Back retries instead of closing),
   //       onPick(place), onBack(), crumb (header text, e.g. 'Settings › Position'), backTo (what Back returns to)
@@ -172,12 +180,7 @@ var places = (function () {
             '<div class="pl-q">Type a town, district or street</div>' +
             '<div class="pl-field"><span id="pl-in"></span><i class="pl-caret"></i></div>' +
             '<div id="pl-st" class="pl-st"></div>' +
-            '<div id="pl-kb" class="pl-kb">' + KB.map(function (r, ri) {
-              return r.map(function (key, ki) {
-                return '<b class="key' + (key.w > 1 ? ' wide' : '') + (key.k === 'go' ? ' go' : '') + '" data-r="' + ri + '" data-i="' + ki +
-                  '" style="grid-column: span ' + key.w + '">' + esc(key.t) + '</b>';
-              }).join('');
-            }).join('') + '</div>' +
+            '<div id="pl-kb" class="pl-kb">' + keyboardHTML() + '</div>' +
           '</div>' +
           '<div class="pl-right">' +
             '<div id="pl-lh" class="pl-q"></div>' +
@@ -363,5 +366,6 @@ var places = (function () {
   }, true);
 
   return { current: current, guess: guess, open: open, close: close, pos: pos, label: label, saved: saved, remove: remove, save: save,
+    keyboard: KB, keyboardHTML: keyboardHTML,
     isOpen: function () { return !!cur; } };
 })();

@@ -570,7 +570,7 @@ function accessToken() {
 // takes the sound to the TV: the 'ready' listener moves playback here (decided 2026-12-10).
 // A local dev copy (dev/client.js) doesn't, so running it never pulls the music off the TV.
 var DEV = window.WN_DEV || null;
-var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound, everReady: false, wasPlayingHere: false, needsKey: false };
+var speaker = { state: 'off', player: null, deviceId: null, wantPlay: !DEV || DEV.sound, everReady: false, wasPlayingHere: false, needsKey: false, wantAlbum: null };
 var PLAYER_NAME = DEV ? 'WeatherNet 1000 (dev)' : 'WeatherNet 1000'; // how Spotify lists this player
 localStorage.removeItem('sp_tv_at'); // no longer used
 
@@ -602,7 +602,7 @@ function speakerFail(msg) {
 function resetSpeaker() {
   if (speaker.player) { try { speaker.player.disconnect(); } catch (e) { /* already gone */ } }
   speaker.player = null; speaker.deviceId = null; speaker.state = 'off';
-  speaker.everReady = false; speaker.wasPlayingHere = false; speaker.needsKey = false;
+  speaker.everReady = false; speaker.wasPlayingHere = false; speaker.needsKey = false; speaker.wantAlbum = null;
 }
 
 function createPlayer() {
@@ -618,7 +618,10 @@ function createPlayer() {
     speaker.state = 'ready'; speaker.deviceId = e.device_id; speaker.everReady = true;
     if (!back) {
       log('SPEAKER ARMED · PICK "' + PLAYER_NAME.toUpperCase() + '" IN SPOTIFY OR PRESS PLAY');
-      if (speaker.wantPlay) playHere();
+      if (speaker.wantAlbum) playAlbum(speaker.wantAlbum); else if (speaker.wantPlay) playHere();
+    } else if (speaker.wantAlbum) { // picked while the speaker was away
+      speaker.wasPlayingHere = false;
+      playAlbum(speaker.wantAlbum);
     } else if (speaker.wasPlayingHere) { // the connection came back while the music was on this TV
       speaker.wasPlayingHere = false;
       log('SPEAKER BACK ONLINE · RESUMING BROADCAST');
@@ -633,6 +636,7 @@ function createPlayer() {
     renderMusic();
   });
   p.addListener('player_state_changed', function (s) {
+    if (s && !s.paused) radio.yieldTo(false); // one sound at a time (#45)
     if (s && !s.paused && speaker.needsKey) { speaker.needsKey = false; renderMusic(); } // sound is on
   });
   p.addListener('initialization_error', function (e) { speakerFail('NOT SUPPORTED ON THIS TERMINAL (' + e.message + ')'); });
@@ -664,6 +668,7 @@ function onTv() { return !!(speaker.deviceId && music.device && music.device.id 
 // Play key: start sound on the TV, or pause/resume when it already plays here.
 function playHere() {
   if (DEMO) return;
+  radio.yieldTo(true); // the viewer wants Spotify: the radio stops (#45)
   if (window.boot && !boot.done()) { boot.after(playHere); return; } // no sound until the loader is gone
   if (speaker.state === 'nologin') { log('SPEAKER LOCKED · RE-UPLINK TO GRANT SOUND CLEARANCE'); return; }
   if (speaker.state === 'failed') { log('SPEAKER OFFLINE'); return; }
@@ -688,6 +693,66 @@ function moveHere() {
     else if (r.status >= 300) log('SPEAKER: REDIRECT FAILED (HTTP ' + r.status + ')');
     else setTimeout(pollMusic, 1500);
   }, function (e) { log('SPEAKER: ' + e.message.toUpperCase()); });
+}
+
+/* Soundtracks: the official albums, for OST in the button row and Settings › Audio (settings.js).
+   Checked on Spotify 2026-12-26: every track was playable (some albums are listed twice; one Witcher 3
+   listing lacks tracks). To add one: Share › Copy link in Spotify; the id is the part after /album/. */
+var SOUNDTRACKS = [
+  { id: '6pYNEn4tMc6gdv5fIZf5yn', name: 'THE WITCHER 3', game: 'WILD HUNT', long: 'THE WITCHER 3: WILD HUNT', size: '55 TRACKS, 1 H 56 MIN' },
+  { id: '00EiQjifmFTLcEazkCM7Rl', name: 'HEARTS OF STONE', game: 'THE WITCHER 3', long: 'THE WITCHER 3: HEARTS OF STONE', size: '11 TRACKS, 25 MIN' },
+  { id: '1C1wp0FcQRAU74VfkDWwSV', name: 'BLOOD AND WINE', game: 'THE WITCHER 3', long: 'THE WITCHER 3: BLOOD AND WINE', size: '25 TRACKS, 59 MIN' },
+  { id: '6ni2P4G5YLJ689WDGyjTGn', name: 'DIABLO II', game: '', long: 'DIABLO II', size: '17 TRACKS, 1 H 1 MIN' },
+  { id: '1TIMPsHk76na9Cst58abP7', name: 'DIABLO III', game: '', long: 'DIABLO III', size: '23 TRACKS, 1 H 18 MIN' },
+  { id: '30Qpwgol26uwWtTfYcki2b', name: 'DIABLO IV', game: '', long: 'DIABLO IV', size: '47 TRACKS, 2 H 47 MIN' },
+  { id: '4YL4e4Kxk1VE7IvuYMnlmj', name: 'VESSEL OF HATRED', game: 'DIABLO IV', long: 'DIABLO IV: VESSEL OF HATRED', size: '33 TRACKS, 2 H 9 MIN' },
+  { id: '6OLXEVN6KSOllsVNF95Ejy', name: 'LORD OF HATRED', game: 'DIABLO IV', long: 'DIABLO IV: LORD OF HATRED', size: '32 TRACKS, 2 H 34 MIN' }
+];
+function albumUri(a) { return 'spotify:album:' + a.id; }
+function albumHere(a) { return onTv() && !!music.context && music.context.uri === albumUri(a); } // on this TV, playing or paused
+
+// Starts an album on this TV. The one already here goes on instead of starting over.
+function playAlbum(a) {
+  speaker.wantAlbum = null;
+  if (DEMO) { log('DEMO: NO SPOTIFY HERE'); return; }
+  if (!link.stored()) { log('LINK SPOTIFY FIRST'); return; }
+  if (window.boot && !boot.done()) { boot.after(function () { playAlbum(a); }); return; }
+  if (speaker.state === 'nologin') { log('SPEAKER LOCKED · RE-UPLINK TO GRANT SOUND CLEARANCE'); return; }
+  if (speaker.state === 'failed') { log('SPEAKER OFFLINE'); return; }
+  radio.yieldTo(true); // one sound at a time (#45)
+  speaker.wantAlbum = a; // until Spotify has it; the radio takes it back (radio.js)
+  if (!speaker.deviceId) { log('SPEAKER WARMING UP…'); return; } // the 'ready' listener comes back here
+  speaker.wantPlay = false;
+  if (speaker.player.activateElement) speaker.player.activateElement();
+  if (albumHere(a)) {
+    speaker.wantAlbum = null;
+    if (!music.playing) speaker.player.resume().then(function () { setTimeout(pollMusic, 1000); });
+    return;
+  }
+  log('LOADING SOUNDTRACK: ' + a.long);
+  (function ask(again) {
+    accessToken().then(function (tok) {
+      return request('PUT', 'https://api.spotify.com/v1/me/player/play?device_id=' + encodeURIComponent(speaker.deviceId),
+        { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, JSON.stringify({ context_uri: albumUri(a) }));
+    }).then(function (r) {
+      if (speaker.wantAlbum !== a) return; // another album or the radio was started meanwhile
+      // an old token, or Spotify doesn't know this fresh player yet: once more
+      if (again && (r.status === 401 || r.status === 404)) {
+        if (r.status === 401) music.token = null;
+        setTimeout(function () { if (speaker.wantAlbum === a && speaker.deviceId) ask(false); }, 1500);
+        return;
+      }
+      speaker.wantAlbum = null;
+      if (r.status === 403) log('SPOTIFY REFUSED · PREMIUM CLEARANCE?');
+      else if (r.status === 429) log('SPOTIFY IS BUSY · TRY AGAIN IN A MINUTE');
+      else if (r.status >= 300) log('SOUNDTRACK FAILED (HTTP ' + r.status + ')');
+      else setTimeout(pollMusic, 1500);
+    }).catch(function (e) {
+      if (speaker.wantAlbum === a) speaker.wantAlbum = null;
+      if (e.relogin) { pollMusic(); return; } // shows the glyph again
+      log('SPEAKER: ' + e.message.toUpperCase());
+    });
+  })(true);
 }
 
 function pollMusic(retried) {
@@ -1104,6 +1169,7 @@ function quit() {
 function switchOff() {
   if (crt) { quit(); return; } // Back again: close at once
   crt = true;
+  radio.stop();
   document.body.className = 'crt-off';
   setTimeout(function () {
     quit();
@@ -1146,7 +1212,7 @@ document.addEventListener('keydown', function (e) {
       if (music.status === 'refused') { retryAccess(); break; }                         // #38: try the same login again
       if ((link.state === 'expired' || link.state === 'failed') && !link.stored() && !linkSkipped()) { newLinkCode(); break; }
       log('MANUAL REFRESH'); load(); break;
-    case 415: case 19: case 10252: playHere(); break;                                    // Play / Pause / Play-Pause
+    case 415: case 19: case 10252: if (!radio.playKey()) playHere(); break;              // Play / Pause / Play-Pause: the radio's when it played last
     case 10009:                                                                          // Back
       if (car.pinned && state.data) { car.pinned = false; renderCarousel(false); break; } // let the card rotate again
       switchOff();
