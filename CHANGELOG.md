@@ -11,10 +11,16 @@ and a Spotify developer app of your own. See "Limits" in the README.
 
 - **Online radio** ([#45](https://github.com/dooker/weathernet-1000/issues/45)): music for anyone, no login and no limit
   on listeners. It is a view of its own, W-08 FM, one CH ▼ below Spotify; W-02 is unchanged. RADIO in the button row opens it.
-  - **The dial:** ◀ ▶ tune. Your saved stations come first (★), then the 40 most played in the place's country.
+  - **The dial:** ◀ ▶ tune. Your saved stations come first (★), then the 40 most played in the country.
+  - **COUNTRY** picks whose stations are on the dial. It stays until you pick another, whatever the weather's place; the
+    first time it is the weather place's country. Each country keeps its own saved stations and its last station.
+    The frequently used countries (★) are at the top of its list, the most often picked first; Finland, Estonia,
+    Fallout and GTA are there from the start.
+  - **Fallout and GTA** are countries of their own: Diamond City Radio and 8 more from Fallout, K-JAH from three games and
+    19 more from GTA. Fan-run streams by [Fallout.FM](http://fallout.fm/) and [GTARadio.net](https://gtaradio.net/).
   - **AUTO SEARCH** plays each station for 8 seconds and moves on, skipping silent ones, until OK keeps one.
-  - **FIND STATION** searches by name, genre and country while you type. OK plays, ▶ saves (★), up to 8.
-  - ▲ shows the dial with the saved and the most played stations below it. Settings › Radio plays or removes saved ones.
+  - **FIND STATION** searches by name, genre and country while you type. OK plays, ▶ saves (★), up to 8 for each country.
+  - ▲ shows the dial with the saved and the most played stations below it. Settings › Radio changes the country, and plays or removes saved ones.
   - Radio and Spotify never sound at once on the TV: the one started last stops the other. After a restart the last
     station is on the dial, silent. A dropped stream comes back by itself.
   - On a tablet or phone: tap a station, swipe the dial.

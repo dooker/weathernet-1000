@@ -1,19 +1,23 @@
 /* Online radio (#45): W-08 FM, a view of its own next to W-02 (Spotify stays there, untouched). No login, no limit.
 
    Stations come from Radio Browser (radio-browser.info), a free open directory, no key: the most played ones in the
-   place's country, and the search (stations.js). Each play is counted with its /url call, as its terms ask.
+   country on the dial, and the search (stations.js). Each play is counted with its /url call, as its terms ask.
 
-   The dial holds a band of stations: the saved ones first (★, up to 8), then the country's most played. It shows
+   The dial holds a band of stations: the saved ones first (★, up to 8), then the country's most played.
+   COUNTRY under the dial picks the country; it stays until picked again, whatever the weather's place. The first time
+   it is the weather place's country. Each country keeps its own saved stations and its own last station.
+   Two of the countries are games, with a fixed list each (WORLDS): Fallout and GTA. They need no directory. It shows
    8 at a time; stepping past the edge turns to the next 8. RADIO in the button row (buttons.js) opens the view and
    puts the remote on the dial:
      dial      ◀ ▶ tune (the station plays once you rest on it), OK plays or, when it plays, is done, ▼ to the buttons
-     buttons   PLAY / PAUSE · AUTO SEARCH · FIND STATION · SAVE / REMOVE; ▲ back to the dial
+     buttons   PLAY / PAUSE · AUTO SEARCH · FIND STATION · SAVE / REMOVE · COUNTRY; ▲ back to the dial
      Back, or 20 s without a key, leaves. With FM at full height ◀ ▶ and OK go straight to the dial.
    AUTO SEARCH plays each station for 8 s and moves on, skipping silent ones, until OK keeps one.
 
    Radio and Spotify never sound at once on this TV: the one started last stops the other. After a restart the
    needle is back on the last station, silent: at start the sound is Spotify's, as before.
-   Stored in localStorage 'wn_radio': {v: 1, saved: [station], last: station}. */
+   Stored in localStorage 'wn_radio': {v: 1, land: {cc, name}, saved: [station with dial: the country's
+   key it was saved under], lasts: {key: station}, picks: {key: how often the country was picked}}. */
 'use strict';
 var radio = (function () {
   var KEY = 'wn_radio', MAX = 8, PAGE = 8, BAND = 40;
@@ -103,44 +107,136 @@ var radio = (function () {
     var p = window.state && state.place;
     return p && p.area ? p.area.split(',').pop().trim() : '';
   }
-  function inCountry(name) { var c = codeOf(name); return c ? 'countrycode=' + c : 'country=' + encodeURIComponent(name); }
 
-  var top = { list: [], country: null, at: 0, busy: false, failed: false, retryAt: 0 };
+  /* ---------- the country on the dial ---------- */
+  var WORLD = { cc: '*', name: 'Worldwide' };
+  // The games: fan-run streams, by Fallout.FM (Ogg only; the ids are the directory's) and GTARadio.net (own: not in the directory).
+  var WORLDS = [
+    { cc: '#fallout', name: 'Fallout', list: [
+      ['6b19f49a-82fe-11e9-aa30-52543be04c81', 'Diamond City Radio', 'Fallout 4', 6],
+      ['55aaac04-82fe-11e9-aa30-52543be04c81', 'Classical Radio', 'Fallout 4', 7],
+      ['acc7011f-82fe-11e9-aa30-52543be04c81', 'Galaxy News Radio', 'Fallout 3', 2],
+      ['f0ea00d3-82fe-11e9-aa30-52543be04c81', 'Radio New Vegas', 'New Vegas', 3],
+      ['3073a98b-82fe-11e9-aa30-52543be04c81', 'Fallout 76 General', 'Fallout 76', 10],
+      ['fa322a4b-82fd-11e9-aa30-52543be04c81', 'Fallout 76 Classical', 'Fallout 76', 9],
+      ['16fb5e12-82ff-11e9-aa30-52543be04c81', 'Fallout 1 OST', 'Fallout', 5],
+      ['048794b6-82ff-11e9-aa30-52543be04c81', 'Fallout 2 OST', 'Fallout 2', 4],
+      ['cdda88a3-82fd-11e9-aa30-52543be04c81', 'Fallout.FM', 'All games', 1]
+    ].map(function (x) { return { id: x[0], name: x[1], cc: '#fallout', country: '', tags: x[2], url: 'http://fallout.fm:8000/falloutfm' + x[3] + '.ogg', alt: '', codec: 'OGG', kbps: 0 }; }) },
+    { cc: '#gta', name: 'GTA', list: [
+      ['sa/k-jah', 'K-JAH West'], ['3/kjah', 'K-JAH'], ['lcs/kjah', 'K-JAH Radio'],
+      ['sa/radio-los-santos', 'Radio Los Santos'], ['sa/k-dst', 'K-DST'], ['sa/bounce-fm', 'Bounce FM'], ['sa/k-rose', 'K Rose'],
+      ['sa/playback-fm', 'Playback FM'], ['sa/radio-x', 'Radio X'], ['sa/csr', 'CSR 103.9'], ['sa/master-sounds', 'Master Sounds'],
+      ['sa/sfur', 'SF-UR'], ['sa/wctr', 'WCTR'],
+      ['vc/flash', 'Flash FM'], ['vc/emotion', 'Emotion 98.3'], ['vc/vrock', 'V-Rock'], ['vc/wave', 'Wave 103'], ['vc/fever', 'Fever 105'],
+      ['vc/wild', 'Wildstyle'], ['vc/espant', 'Radio Espantoso'], ['vc/kchat', 'K-Chat'], ['vc/vcpr', 'VCPR']
+    ].map(function (x) {
+      return { id: 'gta:' + x[0], own: true, name: x[1], cc: '#gta', country: 'GTA', url: 'https://audio.gtaradio.net/' + x[0], alt: '', codec: 'MP3', kbps: 128,
+        tags: { sa: 'San Andreas', vc: 'Vice City', 3: 'GTA III', lcs: 'Liberty City Stories' }[x[0].split('/')[0]] };
+    }) }
+  ];
+  function worldOf(cc) { return WORLDS.filter(function (w) { return w.cc === cc; })[0] || null; }
+  function land() { // the picked one; until the first station list is in, the weather place's
+    if (store.land) return store.land;
+    var n = here();
+    return n ? { cc: codeOf(n), name: n } : WORLD;
+  }
+  function keyOf(l) { return l.cc || l.name; }
+  function inLand(l) { return l.cc === '*' ? '' : (l.cc ? 'countrycode=' + l.cc : 'country=' + encodeURIComponent(l.name)) + '&'; }
+
+  // Every country with stations, for the panel (stations.js); the directory's counts are asked for once.
+  var lands = null;
+  function countries() {
+    if (lands) return Promise.resolve(lands);
+    codeOf('');
+    return api('/json/countrycodes?hidebroken=true').then(function (j) {
+      lands = j.filter(function (x) { return /^[A-Z]{2}$/.test(x.name) && x.stationcount > 0; })
+        .map(function (x) { return { cc: x.name, name: landName({ countrycode: x.name, country: x.name }), n: x.stationcount }; })
+        .sort(function (a, b) { return a.name.localeCompare(b.name); });
+      return lands;
+    });
+  }
+  // The frequently used ones (★), for the top of the panel's list: Finland, Estonia and the games are there from
+  // the start, then the one on the dial, those with stations of theirs and the weather's. The most often picked come first.
+  var SEEDS = ['FI', 'EE', '#fallout', '#gta'];
+  function usedLands() {
+    var out = [], l = land(), n = here();
+    function add(cc, name) { if (cc && name && !out.some(function (x) { return x.cc === cc; })) out.push({ cc: cc, name: name }); }
+    function named(k) { var w = worldOf(k); if (w) add(k, w.name); else if (k === '*') add('*', WORLD.name); else if (/^[A-Z]{2}$/.test(k)) add(k, landName({ countrycode: k, country: k })); }
+    SEEDS.forEach(named);
+    if (l.cc !== '*') add(l.cc, l.name);
+    Object.keys(store.picks).concat(Object.keys(store.lasts), store.saved.map(dialOfStation)).forEach(named);
+    if (n) add(codeOf(n), n);
+    return out.map(function (x, i) { return { l: x, n: store.picks[x.cc] || 0, i: i }; })
+      .sort(function (a, b) { return b.n - a.n || a.i - b.i; }).map(function (x) { return x.l; });
+  }
+  function setLand(l) {
+    if (keyOf(l) === keyOf(land())) { store.land = { cc: l.cc, name: l.name }; write(); return; }
+    var was = active() || resume;
+    stop();
+    store.land = { cc: l.cc, name: l.name };
+    if (l.cc) store.picks[l.cc] = (store.picks[l.cc] || 0) + 1;
+    write();
+    top.list = [];
+    cur = store.lasts[keyOf(l)] || savedHere()[0] || null;
+    say2('RADIO COUNTRY: ' + l.name.toUpperCase());
+    loadTop();
+    if (was && cur) play(); else resume = was; // it was playing: the new country plays as soon as its stations are in
+    paint();
+  }
+
+  var resume = false;
+  var top = { list: [], country: null, key: null, at: 0, busy: false, failed: false, retryAt: 0 };
   function loadTop() {
-    var c = here();
-    if (top.busy || (top.country === c && (top.failed ? Date.now() < top.retryAt : Date.now() - top.at < DAY_MS))) return;
-    if (top.country !== c) top.list = [];
-    top.busy = true; top.country = c;
-    api('/json/stations/search?' + (c ? inCountry(c) : '') + '&limit=100' + LIST).then(function (j) {
-      if (j.length || !c) return j;
+    var l = land(), c = keyOf(l), w = worldOf(c);
+    if (w) { // a game: its list is here
+      if (top.list === w.list) return;
+      top.key = c; top.country = w.name; top.failed = false; top.at = Date.now(); top.list = w.list;
+      if (!cur) cur = store.lasts[c] || savedHere()[0] || w.list[0];
+      if (resume) play();
+      paint();
+      return;
+    }
+    if (top.busy || (top.key === c && (top.failed ? Date.now() < top.retryAt : Date.now() - top.at < DAY_MS))) return;
+    if (top.key !== c) top.list = [];
+    if (!cur) cur = store.lasts[c] || savedHere()[0] || null;
+    top.busy = true; top.key = c; top.country = l.cc === '*' ? '' : l.name;
+    api('/json/stations/search?' + inLand(l) + 'limit=100' + LIST).then(function (j) {
+      if (j.length || l.cc === '*') return j;
       return api('/json/stations/search?limit=100' + LIST); // no station in this country: the world's
     }).then(function (j) {
       top.busy = false;
-      if (here() !== c) { loadTop(); return; } // the place changed meanwhile
+      if (keyOf(land()) !== c) { loadTop(); return; } // another country was picked meanwhile
+      if (!store.land && l.cc !== '*') { store.land = l; write(); } // from here on only the viewer changes it
       if (top.failed) say2('STATION DIRECTORY BACK ONLINE');
+      top.key = c; top.country = l.cc === '*' ? '' : l.name; // a game may have been on the dial meanwhile
       top.failed = false; top.at = Date.now(); top.list = tidy(j).slice(0, BAND);
       if (!cur) cur = band()[0] || null;
+      if (resume && cur) play();
       paint();
     }, function () {
       top.busy = false;
+      if (keyOf(land()) !== c) { loadTop(); return; }
+      top.key = c;
       if (!top.failed) say2('STATION DIRECTORY DARK · RETRYING');
       top.failed = true; top.retryAt = Date.now() + DIR_RETRY_MS;
       paint();
     });
   }
 
-  // The search: by name, genre and country; this place's country first, then the most played.
+  // The search: by name, genre and country; the dial's country first, then the games, then the most played.
   function search(q) {
     var e = encodeURIComponent(q), low = q.toLowerCase(), asks = ['name=' + e, 'tag=' + e.toLowerCase()];
     codeOf('');
-    var land = Object.keys(codes).filter(function (n) { return low.length > 2 && n.indexOf(low) === 0; })[0];
-    if (land) asks.unshift('countrycode=' + codes[land]);
-    var failed = 0;
+    var named = Object.keys(codes).filter(function (n) { return low.length > 2 && n.indexOf(low) === 0; })[0];
+    if (named) asks.unshift('countrycode=' + codes[named]);
+    var failed = 0, word = plain(q), games = word.length < 2 ? [] : [].concat.apply([], WORLDS.map(function (w) { return w.list; }))
+      .filter(function (s) { return plain(s.name).indexOf(word) >= 0 || plain(s.tags + s.country).indexOf(word) >= 0; });
     return Promise.all(asks.map(function (a) {
       return api('/json/stations/search?' + a + '&limit=60' + LIST).catch(function () { failed++; return []; });
     })).then(function (got) {
-      if (failed === asks.length) throw new Error('directory offline');
-      var mine = codeOf(here()), all = tidy([].concat.apply([], got));
+      if (failed === asks.length && !games.length) throw new Error('directory offline');
+      var mine = land().cc, all = games.concat(tidy([].concat.apply([], got)).filter(function (s) { return at(games, s.id) < 0; }));
       return all.filter(function (s) { return s.cc === mine; }).concat(all.filter(function (s) { return s.cc !== mine; })).slice(0, 40);
     });
   }
@@ -150,27 +246,36 @@ var radio = (function () {
   var store = (function () {
     try {
       var s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.v === 1 && Array.isArray(s.saved)) return { v: 1, saved: s.saved.filter(valid).slice(0, MAX), last: valid(s.last) ? s.last : null };
+      if (s && s.v === 1 && Array.isArray(s.saved)) {
+        var lasts = {}, l = s.land;
+        if (valid(s.last)) lasts[s.last.cc] = s.last; // from before the countries
+        Object.keys(s.lasts || {}).forEach(function (k) { if (valid(s.lasts[k])) lasts[k] = s.lasts[k]; });
+        var picks = {};
+        Object.keys(s.picks || {}).forEach(function (k) { if (s.picks[k] > 0) picks[k] = +s.picks[k]; });
+        return { v: 1, saved: s.saved.filter(valid), lasts: lasts, picks: picks, land: l && typeof l.name === 'string' && typeof l.cc === 'string' ? { cc: l.cc, name: l.name } : null };
+      }
     } catch (e) { /* unreadable: start over */ }
-    return { v: 1, saved: [], last: null };
+    return { v: 1, saved: [], lasts: {}, picks: {}, land: null };
   })();
+  function dialOfStation(s) { return s.dial || s.cc; }
+  function savedHere() { var k = keyOf(land()); return store.saved.filter(function (s) { return dialOfStation(s) === k; }); }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ } }
   function at(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return -1; }
-  function isSaved(id) { return at(store.saved, id) >= 0; }
-  // true when it is saved or removed; false when all 8 places are taken
+  function isSaved(id) { return at(savedHere(), id) >= 0; }
+  // true when it is saved or removed; false when this country's 8 places are taken
   function toggleSave(s) {
-    var i = at(store.saved, s.id);
-    if (i >= 0) { store.saved.splice(i, 1); say2('STATION REMOVED: ' + s.name.toUpperCase()); }
-    else if (store.saved.length >= MAX) { note(MAX + ' SAVED ALREADY · REMOVE ONE FIRST'); say2('NO ROOM: ' + MAX + ' STATIONS SAVED'); return false; }
-    else { store.saved.push(s); say2('STATION SAVED: ' + s.name.toUpperCase()); }
+    var h = savedHere(), i = at(h, s.id);
+    if (i >= 0) { store.saved.splice(store.saved.indexOf(h[i]), 1); say2('STATION REMOVED: ' + s.name.toUpperCase()); }
+    else if (h.length >= MAX) { note(MAX + ' SAVED ALREADY · REMOVE ONE FIRST'); say2('NO ROOM: ' + MAX + ' STATIONS SAVED'); return false; }
+    else { var c = JSON.parse(JSON.stringify(s)); c.dial = keyOf(land()); store.saved.push(c); say2('STATION SAVED: ' + s.name.toUpperCase()); }
     write(); paint();
     return true;
   }
 
   /* ---------- the band on the dial ---------- */
-  var cur = store.last || store.saved[0] || null; // the station under the needle
+  var cur = store.land ? store.lasts[keyOf(store.land)] || savedHere()[0] || null : null; // the station under the needle
   function band() {
-    var b = store.saved.slice();
+    var b = savedHere();
     if (cur && at(b, cur.id) < 0 && at(top.list, cur.id) < 0) b.push(cur); // found in the search, or from another country
     top.list.forEach(function (s) { if (at(b, s.id) < 0) b.push(s); });
     return b;
@@ -192,8 +297,8 @@ var radio = (function () {
     if (s) cur = s;
     if (!cur) return;
     if (window.boot && !boot.done()) return;
-    status = 'tuning'; redial = 0; mine = true; startedAt = Date.now();
-    store.last = cur; write();
+    status = 'tuning'; redial = 0; mine = true; resume = false; startedAt = Date.now();
+    store.lasts[keyOf(land())] = cur; write();
     hushSpotify();
     tune(cur, [cur.url, cur.alt].filter(Boolean), false);
   }
@@ -207,14 +312,16 @@ var radio = (function () {
       if (played) { lost(s); return; }
       if (urls.length > 1) { tune(s, urls.slice(1), fresh); return; }
       drop();
-      if (fresh) { given(s); return; }
+      if (fresh || s.own) { given(s); return; }
       // the address may have changed since it was saved: ask the directory for the one it has now
       var me = audio = {}; me.pause = me.removeAttribute = me.load = function () {}; // holds the place while asking
       api('/json/stations/byuuid/' + encodeURIComponent(s.id)).then(function (j) {
         if (me !== audio) return;
         var n = j[0] && playable(j[0]) ? station(j[0]) : null;
         if (!n || urls.indexOf(n.url) >= 0 || n.url === s.url) { given(s); return; }
-        s.url = n.url; s.alt = n.alt; write();
+        s.url = n.url; s.alt = n.alt;
+        store.saved.concat(Object.keys(store.lasts).map(function (k) { return store.lasts[k]; })).forEach(function (x) { if (x.id === s.id) { x.url = n.url; x.alt = n.alt; } });
+        write();
         tune(s, [n.url, n.alt].filter(Boolean), true);
       }, function () { if (me === audio) given(s); });
     }
@@ -224,7 +331,7 @@ var radio = (function () {
       moved = a.currentTime; movedAt = Date.now();
       if (!played) {
         played = true;
-        if (status !== 'lost') { say2('ON AIR: ' + s.name.toUpperCase()); api('/json/url/' + encodeURIComponent(s.id)).catch(function () {}); } // counts the play
+        if (status !== 'lost') { say2('ON AIR: ' + s.name.toUpperCase()); if (!s.own) api('/json/url/' + encodeURIComponent(s.id)).catch(function () {}); } // counts the play
         redial = 0;
         set('on');
         if (scan) scanNext(SCAN_MS);
@@ -265,7 +372,7 @@ var radio = (function () {
   }, 3000);
   window.addEventListener('online', function () { if (status === 'lost' && cur) { redial = 0; tune(cur, [cur.url, cur.alt].filter(Boolean), true); } });
 
-  function stop() { clearTimeout(stepTimer); stopScan(); drop(); if (status !== 'off') set('off'); }
+  function stop() { resume = false; clearTimeout(stepTimer); stopScan(); drop(); if (status !== 'off') set('off'); }
   function toggle() { if (active() && status !== 'blocked') { stop(); say2('RADIO SILENT'); } else play(); }
 
   /* ---------- sharing the sound with Spotify (app.js) ---------- */
@@ -331,7 +438,8 @@ var radio = (function () {
       { id: 'play', label: active() && status !== 'blocked' ? 'PAUSE' : 'PLAY', off: !cur, run: toggle },
       { id: 'scan', label: scan ? 'STOP SEARCH' : 'AUTO SEARCH', run: function () { if (scan) keep(); else startScan(); } },
       { id: 'find', label: 'FIND STATION', run: function () { stations.open({}); } },
-      { id: 'save', label: cur && isSaved(cur.id) ? 'REMOVE ★' : 'SAVE ★', off: !cur, run: function () { stopScan(); if (cur) toggleSave(cur); } }
+      { id: 'save', label: cur && isSaved(cur.id) ? 'REMOVE ★' : 'SAVE ★', off: !cur, run: function () { stopScan(); if (cur) toggleSave(cur); } },
+      { id: 'land', label: 'COUNTRY', run: function () { stations.open({ mode: 'land' }); } }
     ];
   }
   function touchOn() { return !!(window.touch && touch.on); }
@@ -344,7 +452,7 @@ var radio = (function () {
     if (status === 'lost') return ['SIGNAL LOST · REROUTING', 'wait'];
     if (status === 'blocked') return [(touchOn() ? 'TAP PLAY' : 'PRESS OK') + ' TO OPEN THE SPEAKERS', ''];
     if (status === 'fail') return ['STATION OFF AIR · TRY ANOTHER, OR PLAY AGAIN', ''];
-    return [[cur.tags, cur.country, [cur.codec, cur.kbps ? cur.kbps + 'K' : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · '), ''];
+    return [[cur.tags, cur.country === land().name ? '' : cur.country, [cur.codec, cur.kbps ? cur.kbps + 'K' : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · '), ''];
   }
   var LAMP = { off: 'STANDBY', tuning: 'TUNING', on: 'ON AIR', lost: 'REROUTING', fail: 'NO SIGNAL', blocked: 'PRESS OK' };
 
@@ -362,7 +470,8 @@ var radio = (function () {
     typeIn($('fm-name'), name, false);
     $('fm-sub').firstChild.textContent = h[0];
     $('fm-sub').firstChild.className = h[1];
-    $('fm-count').textContent = b.length ? (top.failed && !top.list.length ? 'DIRECTORY OFFLINE · ' : '') + 'STATION ' + (i + 1) + ' OF ' + b.length : '';
+    $('fm-count').textContent = land().name + (top.failed && !top.list.length && b.length ? ' · DIRECTORY OFFLINE' : '');
+    if (b.length) $('fm-count').textContent += ' · STATION ' + (i + 1) + ' OF ' + b.length;
 
     // the dial's labels only when they change; the needle just moves
     var seen = b.slice(page * PAGE, page * PAGE + PAGE), k = seen.map(function (s) { return s.id + isSaved(s.id); }).join() + '|' + (cur ? cur.id : '');
@@ -381,8 +490,8 @@ var radio = (function () {
     var html = a.map(function (x, n) { return '<button class="btn' + (focus === 'acts' && n === act ? ' on' : '') + (x.off ? ' off' : '') + '" data-a="' + x.id + '">[ ' + x.label + ' ]</button>'; }).join('');
     var p = layout.panel('FM');
     if (p.classList.contains('full')) {
-      html += '|' + '<div><div class="lv-head">SAVED ★ ' + store.saved.length + ' / ' + MAX + '</div>' + (store.saved.map(row).join('') || '<p>NOTHING SAVED YET. SAVE ★ KEEPS THE STATION UNDER THE NEEDLE HERE.</p>') + '</div>' +
-        '<div><div class="lv-head">MOST PLAYED' + (top.country ? ' · ' + esc(top.country) : '') + '</div>' +
+      html += '|' + '<div><div class="lv-head">SAVED ★ ' + savedHere().length + ' / ' + MAX + '</div>' + (savedHere().map(row).join('') || '<p>NOTHING SAVED YET. SAVE ★ KEEPS THE STATION UNDER THE NEEDLE HERE.</p>') + '</div>' +
+        '<div><div class="lv-head">' + (worldOf(top.key) ? 'STATIONS' : 'MOST PLAYED') + (top.country ? ' · ' + esc(top.country) : '') + '</div>' +
         (top.list.filter(function (s) { return !isSaved(s.id); }).slice(0, 8).map(row).join('') || '<p>' + (top.failed ? 'THE STATION DIRECTORY DOESN\'T ANSWER. RETRYING.' : 'ASKING THE STATION DIRECTORY.') + '</p>') + '</div>';
     }
     if (html !== drawn) {
@@ -473,8 +582,8 @@ var radio = (function () {
   });
 
   return { open: open, leave: leave, play: play, stop: stop, toggle: toggle, step: function (d) { stopScan(); step(d); }, hint: hint, focused: function () { return !!focus; }, paint: paint,
-    playKey: playKey, yieldTo: yieldTo, search: search, top: function () { return top; }, here: here,
-    saved: function () { return store.saved.slice(); }, isSaved: isSaved, toggleSave: toggleSave, max: MAX,
+    playKey: playKey, yieldTo: yieldTo, search: search, top: function () { return top; }, land: land, setLand: setLand, countries: countries, usedLands: usedLands, world: WORLD, worldOf: worldOf,
+    saved: savedHere, isSaved: isSaved, toggleSave: toggleSave, max: MAX,
     current: function () { return cur; }, status: function () { return status; }, scanning: function () { return !!scan; }, scan: startScan,
     note: function () { return noteText; }, audio: function () { return audio; } };
 })();

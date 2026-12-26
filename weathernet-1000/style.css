@@ -425,7 +425,8 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .set-list.compact .set-row .k { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 26px; }
 .set-list.compact .set-row .v { flex: none; }
 .set-list.compact .set-row.back { margin-top: 18px; }
-.set-list.tight .set-row { height: 58px; margin-bottom: 7px; } .set-list.tight .set-row.back { margin-top: 12px; } /* 8 stations, FIND STATION and Back (#45) */
+.set-list.tight .set-row { height: 58px; margin-bottom: 7px; } .set-list.tight .set-row.back { margin-top: 12px; } /* the radio's 8 stations with their buttons (#45) */
+.set-list.tighter .set-row { height: 54px; margin-bottom: 6px; }
 
 /* Screen flicker (#10, display.js), like an old tube: a soft dark band rolls down every 9 s, and every 8 to
    25 s the picture stutters for .35 s. Off: steady, and the scanlines' own small flicker stops too. */
@@ -537,7 +538,7 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .fm-st span { position: absolute; left: 0; top: 14px; transform: translateX(-50%); max-width: 290px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 19px; line-height: 32px; letter-spacing: 2px; color: var(--ink); cursor: pointer; }
 .fm-st.lo span { top: 62px; }
-.fm-st:first-child span, .fm-st:nth-child(8) span { max-width: 250px; }
+.fm-st:first-child span, .fm-st:nth-child(8) span { max-width: 262px; }
 .fm-st:first-child span { left: -78px; transform: none; } /* the edge ones stay inside the dial */
 .fm-st:nth-child(8) span { left: auto; right: -78px; transform: none; }
 .fm-st.on span { z-index: 3; padding: 0 10px; color: var(--lit); text-shadow: var(--lit-glow); background: var(--bg); box-shadow: 0 0 0 1px var(--lit); }
@@ -564,6 +565,8 @@ body.crt-off .crt-dot { animation: crtDotOff 1s forwards; }
 .st-in { flex: none; font-size: 46px; line-height: 1; letter-spacing: 6px; color: var(--lit); text-shadow: var(--lit-glow); }
 .st .pl-q { letter-spacing: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-star { flex: none; font-size: 26px; color: var(--mid); cursor: pointer; }
+.st-star.mk { width: 28px; cursor: inherit; } /* the countries: starred or not, the names stay in line */
+.st-star.mk + .nm { flex: 1 1 auto; }
 .st-star.yes { color: var(--lit); text-shadow: var(--lit-glow); }
 html.touch .st-star { padding: 14px 18px 14px 0; }
 .st .pl-list .row { cursor: pointer; }
@@ -784,6 +787,7 @@ html.touch .st-star { padding: 14px 18px 14px 0; }
 /* Radio (#45) in the themes with other letterings */
 .theme-classic .fm-st span { font-size: 15px; letter-spacing: 0; } .theme-classic .fm-sub { font-size: 18px; letter-spacing: 1px; } .theme-classic .fm-sub em { font-size: 15px; }
 .theme-classic .fm-lists div[data-id] { font-size: 17px; } .theme-classic .fm-lists i { font-size: 13px; }
+.theme-red .fm-st span, .theme-imperium .fm-st span { letter-spacing: 0; }
 .theme-yellow .fm-st span { font-size: 26px; letter-spacing: 0; } .theme-yellow .fm-sub { font-size: 30px; } .theme-yellow .fm-sub em { font-size: 24px; }
 .theme-yellow .fm-name { font-size: 60px; line-height: 65px; } .theme-yellow .fm-lists div[data-id] { font-size: 28px; } .theme-yellow .fm-lists i { font-size: 21px; }
 .theme-yellow .fm-lists p { font-size: 24px; } .theme-yellow .st-in { font-size: 60px; }

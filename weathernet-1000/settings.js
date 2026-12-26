@@ -46,8 +46,8 @@ var settings = (function () {
           info: 'THE PLACES YOU PICKED BEFORE, UP TO 8. USE ONE AGAIN, OR REMOVE THE ONES YOU NO LONGER NEED.' },
         { id: 'aud', label: 'AUDIO', value: accountText(), go: true, run: function () { go('audio'); },
           info: 'THE SPOTIFY UPLINK: WHICH ACCOUNT THIS TERMINAL LISTENS TO, SWITCH IT, UNLINK IT, OR RUN SILENT.' },
-        { id: 'radio', label: 'RADIO', value: radio.saved().length ? radio.saved().length + ' SAVED' : 'NONE SAVED', go: true, run: function () { go('radio'); },
-          info: 'ONLINE RADIO: NO LOGIN, APART FROM SPOTIFY. YOUR SAVED STATIONS, UP TO ' + radio.max + ', COME FIRST ON THE DIAL.' },
+        { id: 'radio', label: 'RADIO', value: radio.land().name + (radio.saved().length ? ' · ' + radio.saved().length + ' SAVED' : ''), go: true, run: function () { go('radio'); },
+          info: 'ONLINE RADIO: NO LOGIN, APART FROM SPOTIFY. THE COUNTRY ON THE DIAL, AND ITS SAVED STATIONS, UP TO ' + radio.max + ' FOR EACH COUNTRY.' },
         { id: 'dsp', label: 'DISPLAY', value: display.theme().name, go: true, run: function () { go('display'); },
           info: 'THE THEME: COLOURS, LETTERING, FRAMES AND VOICE. AND THE SCREEN\'S FLICKER AND GLITCHES.' },
         { id: 'back', label: '◀ BACK', info: 'BACK TO THE CONSOLE.', run: close }
@@ -114,7 +114,9 @@ var settings = (function () {
           info: [s.tags, s.country].filter(Boolean).join(' · ').toUpperCase() + '. OK: PLAY IT OR REMOVE IT.' };
       });
       if (!r.length) r.push({ id: 'none', label: 'NO SAVED STATIONS', kind: 'info' });
-      r.push({ id: 'find', label: 'FIND STATION', go: true, run: openStations, info: 'SEARCH BY NAME, GENRE OR COUNTRY. ▶ ON A STATION SAVES IT, OK PLAYS IT.' });
+      r.unshift({ id: 'land', label: 'COUNTRY', value: radio.land().name, go: true, run: function () { openStations('land'); },
+        info: 'WHICH COUNTRY\'S STATIONS ARE ON THE DIAL. IT STAYS UNTIL YOU PICK ANOTHER; THE WEATHER KEEPS ITS OWN PLACE. EACH COUNTRY KEEPS ITS OWN SAVED STATIONS.' });
+      r.push({ id: 'find', label: 'FIND STATION', go: true, run: function () { openStations(); }, info: 'SEARCH BY NAME, GENRE OR COUNTRY. ▶ ON A STATION SAVES IT, OK PLAYS IT.' });
       r.push({ id: 'back', label: '◀ BACK', info: 'BACK TO SETTINGS.', run: back });
       return r;
     } },
@@ -180,9 +182,9 @@ var settings = (function () {
   }
 
   function savedStation(id) { return radio.saved().filter(function (s) { return s.id === id; })[0]; }
-  function openStations() {
+  function openStations(mode) {
     wrap.classList.add('away');
-    stations.open({ crumb: 'Settings › Radio › Find station', backTo: 'settings', onClose: function () { if (wrap) { wrap.classList.remove('away'); paint(); } } });
+    stations.open({ mode: mode, crumb: 'Settings › Radio › ' + (mode === 'land' ? 'Country' : 'Find station'), backTo: 'settings', onClose: function () { if (wrap) { wrap.classList.remove('away'); paint(); } } });
   }
 
   function rows() { var t = top(); return PAGES[t.page].rows(t.arg); }
@@ -201,7 +203,7 @@ var settings = (function () {
     var t = top(), pg = PAGES[t.page], r = rows(), cur = r[t.sel];
     var q = function (s) { return wrap.querySelector(s); };
     q('.ptitle').textContent = typeof pg.title === 'function' ? pg.title(t.arg) : pg.title;
-    q('.set-list').className = 'set-list' + (pg.compact ? ' compact' : '') + (r.length > 9 ? ' tight' : '');
+    q('.set-list').className = 'set-list' + (pg.compact ? ' compact' : '') + (r.length > 9 ? ' tight' : '') + (r.length > 10 ? ' tighter' : '');
     q('.set-list').innerHTML = r.map(function (x, i) {
       return '<div class="set-row' + (i === t.sel ? ' on' : '') + (x.off ? ' off' : '') + (x.kind === 'info' ? ' info' : '') +
         (x.id === 'back' ? ' back' : '') + '" data-i="' + i + '">' +
