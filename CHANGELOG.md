@@ -7,7 +7,10 @@ and `bt-ver` in `weathernet-1000/index.html` (shown on the loader). `deploy.sh` 
 The project is a **preview**: it works on the author's TV, but setting it up still takes developer tools
 and a Spotify developer app of your own. See "Limits" in the README.
 
-## Unreleased
+## 1.5.0 (preview), 2026-12-26
+
+Music without a login: online radio in a view of its own, with the stations of Fallout and GTA. Two new themes, game
+soundtracks through Spotify, touch, a calmer screen glitch, and a build for TVs from 2017.
 
 - **Online radio** ([#45](https://github.com/dooker/weathernet-1000/issues/45)): music for anyone, no login and no limit
   on listeners. It is a view of its own, W-08 FM, one CH ▼ below Spotify; W-02 is unchanged. RADIO in the button row opens it.
