@@ -125,6 +125,29 @@ var radio = (function () {
     ].map(function (x) { return { id: x[0], name: x[1], cc: '#fallout', country: '', tags: x[2], url: 'http://fallout.fm:8000/falloutfm' + x[3] + '.ogg', alt: '', codec: 'OGG', kbps: 0 }; }) },
     { cc: '#gta', name: 'GTA', list: [
       ['sa/k-jah', 'K-JAH West'], ['3/kjah', 'K-JAH'], ['lcs/kjah', 'K-JAH Radio'],
+      ['5/channel-x', 'Channel X'], ['5/los-santos-rock-radio', 'Los Santos Rock Radio'], ['5/non-stop-pop-fm', 'Non-Stop-Pop FM'],
+      ['5/radio-los-santos', 'Radio Los Santos'], ['5/west-coast-classics', 'West Coast Classics'], ['5/rebel-radio', 'Rebel Radio'],
+      ['5/soulwax-fm', 'Soulwax FM'], ['5/east-los-fm', 'East Los FM'], ['5/the-blue-ark', 'The Blue Ark'], ['5/worldwide-fm', 'Worldwide FM'],
+      ['5/flylo-fm', 'FlyLo FM'], ['5/the-lowdown-91-1', 'The Lowdown 91.1'], ['5/radio-mirror-park', 'Radio Mirror Park'],
+      ['5/space-103-2', 'Space 103.2'], ['5/vinewood-boulevard-radio', 'Vinewood Boulevard'], ['5/the-lab', 'The Lab'],
+      ['5/blonded-los-santos-97-8-fm', 'Blonded LS 97.8'], ['5/los-santos-underground-radio', 'LS Underground'],
+      ['5/ifruit-radio', 'iFruit Radio'], ['5/still-slipping-los-santos', 'Still Slipping LS'], ['5/kult-fm', 'Kult FM'],
+      ['5/music-locker-radio', 'Music Locker Radio'], ['5/motomami-los-santos', 'Motomami Los Santos'], ['5/media-player', 'Media Player'],
+      ['5/west-coast-talk-radio', 'West Coast Talk Radio'], ['5/blaine-county-radio', 'Blaine County Radio'],
+      ['4/liberty_rock', 'Liberty Rock Radio 97.8'], ['4/babylon', 'Tuff Gong Radio'], ['4/bobby_konders', 'Massive B 96.9'],
+      ['4/the_vibe', 'The Vibe 98.8'], ['4/dance_mix', 'Electro Choc'], ['4/dance_rock', 'Radio Broker'], ['4/vladivostok', 'Vladivostok FM'],
+      ['4/ny_classics', 'The Classics 104.1'], ['4/beat_95', 'The Beat 102.7'], ['4/hardcore', 'Liberty City Hardcore'],
+      ['4/k109_the_studio', 'K109 The Studio'], ['4/fusion_fm', 'Fusion FM'], ['4/afro_beat', 'International Funk 99'],
+      ['4/jazz_nation', 'Jazz Nation Radio 108.5'], ['4/ramjamfm', 'Ram Jam FM'], ['4/san_juan_sounds', 'San Juan Sounds'],
+      ['4/classical_ambient', 'The Journey'], ['4/meditation', 'Self Actualization FM'], ['4/vcfm', 'Vice City FM'],
+      ['4/lazlow', 'Integrity 2.0'], ['4/wktt', 'We Know The Truth'], ['4/plr', 'Public Liberty Radio'],
+      ['6/vicecity', 'Vice City FM'], ['6/flash', 'Flash FM'], ['6/vrock', 'V-Rock'], ['6/emotion', 'Emotion 98.3'], ['6/vcrr', 'VCRR'],
+      ['6/worldwide', 'Worldwide FM'], ['6/kaleidoscope', 'Kaleidoscope FM'], ['6/circoloco', 'CircoLoco Records'], ['6/honey', 'Honey FM'],
+      ['6/dirtysouth', 'Dirty South Classics'], ['6/chamber', 'The Chamber 106.6'], ['6/vault', 'The Vault Radio'], ['6/stockyard', 'Stockyard FM'],
+      ['6/backcountry', 'Back Country'], ['6/mudclub', 'Mud Club Radio'], ['6/gloriana', 'Gloriana Blues Radio'],
+      ['6/jazz', 'Leonida Jazz Radio'], ['6/onu', 'Radio On-U'], ['6/afrobank', 'AfroBank FM'], ['6/cocoteo', 'Cocoteo FM'],
+      ['6/laola', 'Radio La Ola'], ['6/symphony', 'Symphony FM'], ['6/sniper', 'The Sniper of La Perle'],
+      ['6/wipe', 'The Wipe Talk Radio'], ['6/wktt', 'WKTT Talk Radio'],
       ['sa/radio-los-santos', 'Radio Los Santos'], ['sa/k-dst', 'K-DST'], ['sa/bounce-fm', 'Bounce FM'], ['sa/k-rose', 'K Rose'],
       ['sa/playback-fm', 'Playback FM'], ['sa/radio-x', 'Radio X'], ['sa/csr', 'CSR 103.9'], ['sa/master-sounds', 'Master Sounds'],
       ['sa/sfur', 'SF-UR'], ['sa/wctr', 'WCTR'],
@@ -132,7 +155,7 @@ var radio = (function () {
       ['vc/wild', 'Wildstyle'], ['vc/espant', 'Radio Espantoso'], ['vc/kchat', 'K-Chat'], ['vc/vcpr', 'VCPR']
     ].map(function (x) {
       return { id: 'gta:' + x[0], own: true, name: x[1], cc: '#gta', country: 'GTA', url: 'https://audio.gtaradio.net/' + x[0], alt: '', codec: 'MP3', kbps: 128,
-        tags: { sa: 'San Andreas', vc: 'Vice City', 3: 'GTA III', lcs: 'Liberty City Stories' }[x[0].split('/')[0]] };
+        tags: { sa: 'San Andreas', vc: 'Vice City', 3: 'GTA III', lcs: 'Liberty City Stories', 4: 'GTA IV', 5: 'GTA V', 6: 'GTA VI' }[x[0].split('/')[0]] };
     }) }
   ];
   function worldOf(cc) { return WORLDS.filter(function (w) { return w.cc === cc; })[0] || null; }
@@ -377,7 +400,7 @@ var radio = (function () {
 
   /* ---------- sharing the sound with Spotify (app.js) ---------- */
   function hushSpotify() {
-    speaker.wantPlay = false; // a player still warming up doesn't take the sound any more
+    speaker.wantPlay = false; speaker.wantAlbum = null; // a player still warming up doesn't take the sound any more
     var p = speaker.player;
     if (!p || !p.getCurrentState) return;
     p.getCurrentState().then(function (s) {

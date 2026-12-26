@@ -16,8 +16,8 @@ and a Spotify developer app of your own. See "Limits" in the README.
     first time it is the weather place's country. Each country keeps its own saved stations and its last station.
     The frequently used countries (★) are at the top of its list, the most often picked first; Finland, Estonia,
     Fallout and GTA are there from the start.
-  - **Fallout and GTA** are countries of their own: Diamond City Radio and 8 more from Fallout, K-JAH from three games and
-    19 more from GTA. Fan-run streams by [Fallout.FM](http://fallout.fm/) and [GTARadio.net](https://gtaradio.net/).
+  - **Fallout and GTA** are countries of their own: Diamond City Radio and 8 more from Fallout, K-JAH from three games,
+    Channel X and 91 more from GTA III to VI. Fan-run streams by [Fallout.FM](http://fallout.fm/) and [GTARadio.net](https://gtaradio.net/).
   - **AUTO SEARCH** plays each station for 8 seconds and moves on, skipping silent ones, until OK keeps one.
   - **FIND STATION** searches by name, genre and country while you type. OK plays, ▶ saves (★), up to 8 for each country.
   - ▲ shows the dial with the saved and the most played stations below it. Settings › Radio changes the country, and plays or removes saved ones.
@@ -25,6 +25,11 @@ and a Spotify developer app of your own. See "Limits" in the README.
     station is on the dial, silent. A dropped stream comes back by itself.
   - On a tablet or phone: tap a station, swipe the dial.
   - Stations come from [Radio Browser](https://www.radio-browser.info/), a free open directory.
+- **Soundtracks:** OST in the button row (once Spotify is linked), or Settings › Audio › Soundtracks, lists the official
+  albums of The Witcher 3 and its two expansions, Diablo II, III and IV, and Diablo IV's two expansions. OK starts one on
+  this TV, in W-02. It needs Spotify Premium, like all sound from W-02. The key hint beside the buttons gets shorter when six buttons leave it little room.
+- **2017 TVs (Tizen 3.0):** `./deploy.sh --old-tv weathernet-1000` installs a copy for their old browser engine, which has no
+  CSS variables, flex gaps or grid. `dev/oldtv.py` makes it from the app; all six themes and every view are in it.
 - **UNITY, a fifth theme:** the public weather service of a spotless tomorrow. The first light theme: a white screen,
   clinical blue lines, deep navy readings, Exo 2 lettering, and a loader that speaks for the Ministry of Clear Skies.
   A steady picture whatever the flicker setting says: no scanlines, glow, flicker, glitch or channel static.

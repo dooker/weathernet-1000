@@ -39,6 +39,10 @@ If local errors appear, fix them and repeat. Do not deploy a build that fails lo
 ./deploy.sh weathernet-1000
 ```
 
+For the 2017 TV (Tizen 3.0), start the relay with that TV's address and run `./deploy.sh --old-tv weathernet-1000`.
+A bare `install failed[118]` there means the certificate doesn't list the TV, or the TV hasn't been given the
+certificate's device list yet (the script then does that itself, with the profile active in Certificate Manager).
+
 Success ends with `Tizen application is successfully launched.` It builds, signs with the certificate profile from `tv-env.local.sh`, installs and starts the app. About 10 seconds.
 
 ## 4. Check it on the TV

@@ -20,11 +20,12 @@ a boot sequence, and a CRT switch-off when you leave.
 - **Position:** estimated from the TV's internet address on the first start. In Settings › Position you pick a
   town, district or street with the remote, on the app's own keyboard. Towns, districts and streets appear
   while you type; Search also finds exact addresses ([OpenStreetMap](https://www.openstreetmap.org/copyright)).
-- **Buttons and Settings:** ▼ moves into the button row at the bottom (REFRESH, PLAY ON TERMINAL, SETTINGS, EXIT),
+- **Buttons and Settings:** ▼ moves into the button row at the bottom (REFRESH, PLAY ON TERMINAL, OST, RADIO, SETTINGS, EXIT),
   ◀ ▶ pick, OK presses. Settings holds the position, saved places, the Spotify login, the theme (CLASSIC,
   SENTINEL, BUNKER, BBS, UNITY, IMPERIUM), the screen flicker and the screen glitch.
 - **Music:** what Spotify is playing on your account. The TV also shows up in Spotify as a speaker,
   "WeatherNet 1000", and takes the sound when the app starts (Spotify Premium needed for sound).
+- **Soundtracks:** OST in the button row starts an official Witcher 3 or Diablo album on the TV, through Spotify.
 - **Radio:** online stations with no login, on a dial of their own (W-08 FM): any country's stations, saved ones, search and auto search.
   Fallout and GTA are countries too. ▼, then RADIO, opens the dial: ◀ ▶ tune, OK plays, ▼ again reaches its buttons
   (AUTO SEARCH, FIND STATION, SAVE ★, COUNTRY), Back leaves.
@@ -89,6 +90,8 @@ Every change can be seen on the computer first, without the TV.
 - Changes on the TV without a build: `./deploy.sh --dev-shell weathernet-1000` once, then run
   `python3 -I dev/server.py --lan`. The TV opens the app from the computer, and every save reloads it there too, as in the local window.
   `./deploy.sh weathernet-1000` puts the normal app back.
+- **A TV from 2017 (Tizen 3.0):** `./deploy.sh --old-tv weathernet-1000` installs a copy that `dev/oldtv.py` makes for its
+  old browser engine. Start the relay with that TV's address, and list its DUID in the certificate. The app's own files stay as they are.
 - Touch: in a browser on a tablet or phone, swipes and taps do what the remote does (sideways only).
 
 ### With Claude Code
@@ -108,8 +111,8 @@ What doesn't work yet, or works only for the author's setup:
   Several accounts and removing one come with Settings ([#9](https://github.com/dooker/weathernet-1000/issues/9), [#11](https://github.com/dooker/weathernet-1000/issues/11)).
 - **Developer install only.** The app isn't in Samsung's app store. It is signed with your own certificate,
   so it installs only on TVs that certificate lists.
-- **Tested on one TV:** a 1920×1080 Samsung TV with Tizen 6+ and the Samsung Smart Remote. Other models
-  may differ. The Smart Remote has no Play key, so "Play on terminal" can't be reached from it yet ([#7](https://github.com/dooker/weathernet-1000/issues/7)).
+- **Tested on two TVs:** a 1920×1080 Samsung TV with Tizen 6+ and the Samsung Smart Remote, and a 2017 one with
+  Tizen 3.0 (`--old-tv`; Spotify's sound is not tested there). Other models may differ. The Smart Remote has no Play key, so "Play on terminal" can't be reached from it yet ([#7](https://github.com/dooker/weathernet-1000/issues/7)).
 - **Weather:** English texts and metric units. The position estimate from the internet address can be a town off.
   Street search allows one request a second (OpenStreetMap's rule).
 - **One screen of views:** weather and music only. More views, and the channel key to switch them, are planned
@@ -129,7 +132,7 @@ at the bottom of the sidebar.
 | `deploy.sh`, `debug.sh`, `tv-env.sh` | Build and install on the TV, debug mode, shared settings |
 | `sdbrelay.py` | Forwards a local port to the TV's developer port |
 | `docs/login.html` | The phone page of the Spotify link, on GitHub Pages |
-| `dev/` | Local dev server, small app window, dev-only helpers |
+| `dev/` | Local dev server, small app window, dev-only helpers, `oldtv.py` (the copy for a 2017 TV) |
 | `icon-src/` | The app icon's source and render script |
 | `docs/screenshots/` | The pictures in this README, named by version (a new name per update, so no cache shows an old one) |
 | `.claude/` | Claude Code project skills and dev-server config |

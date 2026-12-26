@@ -6,6 +6,7 @@
    - POSITION opens the position popup (places.js); its Back, or a picked place, returns here.
    - PLACES: the saved places (#6). One opens a page to use it or remove it; the place in use can't be removed.
    - AUDIO: the Spotify login (#8): switch account, unlink, glyph on or off.
+   - SOUNDTRACKS: official game albums (app.js); one starts on this TV. OST in the button row opens it directly.
    - RADIO: the saved stations (#45), radio.js. One opens a page to play it or remove it.
    - DISPLAY: theme (#25) and screen flicker (#10), from display.js; both change at once and are kept.
    Rows that forget something ask first. A mouse click or a tap picks and runs a row too. */
@@ -103,8 +104,18 @@ var settings = (function () {
           info: linkSkipped() ? 'THE AUDIO SUBSYSTEM IS DORMANT. OK SHOWS THE GLYPH AGAIN.' : 'OK HIDES THE GLYPH: WEATHER ONLY, NO AUDIO.',
           run: toggleLinkSkip });
       }
+      if (s || !DEMO) r.push({ id: 'ost', label: 'SOUNDTRACKS', value: s ? SOUNDTRACKS.length + ' ALBUMS' : 'LINK FIRST', go: !!s, off: !s, run: function () { go('albums'); },
+        info: s ? 'THE WITCHER 3 AND DIABLO: THE OFFICIAL ALBUMS, PLAYED ON THIS TERMINAL.' : 'THE WITCHER 3 AND DIABLO ALBUMS PLAY THROUGH SPOTIFY. LINK AN ACCOUNT FIRST.' });
       r.push({ id: 'back', label: '◀ BACK', info: 'BACK TO SETTINGS.', run: back });
       return r;
+    } },
+
+    albums: { title: 'Soundtracks', compact: true, rows: function () {
+      return SOUNDTRACKS.map(function (a) {
+        var here = albumHere(a);
+        return { id: a.id, label: a.name, value: here ? (music.playing ? '● PLAYING' : 'PAUSED') : a.game, run: function () { close(); if (layout.panel('TV').classList.contains('off-roll')) channels.jump(layout.home); playAlbum(a); },
+          info: a.long + ', THE OFFICIAL SOUNDTRACK. ' + a.size + '. ' + (here ? (music.playing ? 'IT IS PLAYING IN W-02.' : 'OK GOES ON WHERE IT STOPPED.') : 'OK PLAYS IT IN W-02.') };
+      }).concat([{ id: 'back', label: '◀ BACK', info: stack.length > 1 ? 'BACK TO AUDIO.' : 'BACK TO THE CONSOLE.', run: back }]);
     } },
 
     radio: { title: 'Settings › Radio', compact: true, rows: function () {
@@ -235,9 +246,9 @@ var settings = (function () {
     paint();
   }
 
-  function open() {
+  function open(page) { // page: straight to that one; its Back closes
     if (wrap) return;
-    stack = [{ page: 'main', sel: 0 }]; confirm = null; openedAt = Date.now();
+    stack = [{ page: page || 'main', sel: 0 }]; confirm = null; openedAt = Date.now();
     wrap = document.createElement('div');
     wrap.className = 'pl set';
     wrap.innerHTML =

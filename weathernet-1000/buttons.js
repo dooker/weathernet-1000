@@ -15,6 +15,7 @@ var buttons = (function () {
     var b = [{ id: 'ref', label: 'REFRESH', run: function () { log('MANUAL REFRESH'); load(); } }];
     if (linked) b.push(here ? { id: 'play', label: 'PAUSE', run: playHere } : { id: 'play', label: 'PLAY ON TERMINAL', run: playHere });
     else if (link.state !== 'no-client') b.push(linkSkipped() ? { id: 'aud', label: 'WAKE AUDIO', run: toggleLinkSkip } : { id: 'aud', label: 'SKIP AUDIO', run: toggleLinkSkip });
+    if (linked) b.push({ id: 'ost', label: 'OST', run: function () { settings.open('albums'); } }); // the soundtracks (app.js); short: six buttons in one row
     b.push({ id: 'radio', label: 'RADIO', run: function () { radio.open(); } }); // radio.js (#45)
     b.push({ id: 'set', label: 'SETTINGS', run: function () { settings.open(); } }); // settings.js
     b.push({ id: 'exit', label: 'EXIT', run: switchOff });
@@ -38,10 +39,10 @@ var buttons = (function () {
     fitHint();
   }
 
-  // Five buttons in CLASSIC's wide lettering leave less room (#45): the words go, the keys stay.
+  // Up to six buttons, and wide letterings (CLASSIC, SENTINEL), leave less room (#45): the words go one by one, the keys stay.
+  var SHORTER = [['▼ CONTROLS   ', '▼ '], [' PICK', ''], [' MORE', ''], [' PRESS', ''], [' TUNE', ''], [/(CH ▲▼) .* · (▲ \S+)$/, '$1 · $2'], [' · ▲', ' ▲']];
   function fitHint() {
-    if (hint.scrollWidth <= hint.clientWidth) return;
-    hint.textContent = hint.textContent.replace('▼ CONTROLS   ', '▼ ').replace(' PICK', '').replace(' MORE', '').replace(' PRESS', '');
+    for (var i = 0; i < SHORTER.length && hint.scrollWidth > hint.clientWidth; i++) hint.textContent = hint.textContent.replace(SHORTER[i][0], SHORTER[i][1]);
   }
 
   function enter() { focus = 0; poke(); paint(); }
@@ -57,7 +58,7 @@ var buttons = (function () {
     setTimeout(function () {
       el.classList.remove('hit');
       busy = false;
-      if (b.id === 'exit' || b.id === 'set' || b.id === 'radio') leave(); else poke();
+      if (b.id === 'exit' || b.id === 'set' || b.id === 'radio' || b.id === 'ost') leave(); else poke();
       b.run();
       paint();
     }, 150);
